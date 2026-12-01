@@ -527,6 +527,12 @@
     box-shadow:0 3px 8px rgba(0,0,0,.35);
   }
   .pitch-label.selected{outline:2px solid rgba(238,240,230,.6); outline-offset:2px;}
+  .pitch-label.mark{
+    padding:0; background:none; border:none; box-shadow:none; border-radius:4px;
+    width:26px; height:26px; color:var(--lc, #d1495b);
+    filter:drop-shadow(0 2px 3px rgba(0,0,0,.55));
+  }
+  .pitch-label.mark svg{ display:block; width:100%; height:100%; }
   .pitch-label input{
     background:transparent; border:none; outline:none; color:inherit; font:inherit; letter-spacing:inherit;
     width:12ch; padding:0;
@@ -839,6 +845,8 @@
     <symbol id="i-run" viewBox="0 0 24 24"><path d="M4 19c3-1 5-4 7-8s4-6 8-7"/><path d="M14.5 3.6L19 4l-1.6 4.2"/></symbol>
     <symbol id="i-pass" viewBox="0 0 24 24"><path d="M4 20L18 6" stroke-dasharray="2.6 2.4"/><path d="M12.5 5.5H18.5V11.5"/></symbol>
     <symbol id="i-dribble" viewBox="0 0 24 24"><path d="M3.5 17.5c1.5-2.5 3-2.5 4 0s2.5 2.5 4 0 2.5-2.5 4 0 2 1.5 3-1"/><path d="M15.5 11.6l3.4 3.2-4.4 1.2"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19z"/><path d="M13.8 7l3.2 3.2"/></symbol>
+    <symbol id="i-mark" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke-width="2.6"/></symbol>
     <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6.5V5h14v1.5"/><path d="M12 5v14"/><path d="M9 19h6"/></symbol>
     <symbol id="i-rect" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2"/></symbol>
     <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/></symbol>
@@ -957,6 +965,8 @@
             <button type="button" class="tool" data-tool="run" title="Run: freehand solid arrow (R)"><svg class="ic"><use href="#i-run"/></svg><span>Run</span></button>
             <button type="button" class="tool" data-tool="pass" title="Pass: straight dashed arrow (P)"><svg class="ic"><use href="#i-pass"/></svg><span>Pass</span></button>
             <button type="button" class="tool" data-tool="dribble" title="Dribble: wavy arrow (D)"><svg class="ic"><use href="#i-dribble"/></svg><span>Dribble</span></button>
+            <button type="button" class="tool" data-tool="pen" title="Pen: freehand line, no arrow (B)"><svg class="ic"><use href="#i-pen"/></svg><span>Pen</span></button>
+            <button type="button" class="tool" data-tool="mark" title="Mark: tap the pitch to place an ✕ (X)"><svg class="ic"><use href="#i-mark"/></svg><span>Mark ✕</span></button>
             <button type="button" class="tool" data-tool="text" title="Text: tap the pitch to add a label (T)"><svg class="ic"><use href="#i-text"/></svg><span>Text</span></button>
           </div>
           <div class="rail-group">
@@ -1053,7 +1063,7 @@
               <div class="step-note-view" id="stepNoteView" style="display:none;"></div>
             </div>
           </div>
-          <div class="pitch-hint no-print" id="pitchHint">Drag players to move them. Pick Run, Pass or Dribble to draw arrows, Text to label the pitch. Undo with Ctrl+Z.</div>
+          <div class="pitch-hint no-print" id="pitchHint">Drag players to move them. Pick Run, Pass or Dribble to draw arrows, Pen to sketch freely, Mark ✕ or Text to mark the pitch. Undo with Ctrl+Z.</div>
         </div>
       </div>
     </section>
@@ -2457,12 +2467,12 @@
     els.zonesLayer.classList.toggle("mode-draw", off);
     els.labelsLayer.classList.toggle("mode-draw", off);
     els.drawSvg.classList.toggle("mode-draw", m === "draw");
-    els.drawSvg.classList.toggle("mode-text", m === "text");
+    els.drawSvg.classList.toggle("mode-text", m === "text" || m === "mark");
     if(off && state.selectedZoneId !== null){ state.selectedZoneId = null; renderZones(); }
     if(off && state.selectedLabelId !== null){ state.selectedLabelId = null; renderLabels(); }
   }
   function setTool(t){
-    if(t === "run" || t === "pass" || t === "dribble"){ state.drawType = t; setMode("draw"); }
+    if(t === "run" || t === "pass" || t === "dribble" || t === "pen"){ state.drawType = t; setMode("draw"); }
     else setMode(t);
   }
   Array.prototype.forEach.call(document.querySelectorAll(".tool[data-tool]"), function(b){
@@ -2537,6 +2547,7 @@
     var pts = d.points || [];
     if(pts.length < 2) return null;
     var type = d.type || "run";
+    if(type === "pen") return { line: pts, dashed: false, head: null };
     if(type === "pass") pts = [pts[0], pts[pts.length-1]];
     var last = pts[pts.length-1];
     var prev = pts[Math.max(0, pts.length-4)];
@@ -2572,6 +2583,7 @@
       poly.setAttribute("stroke-linejoin", "round");
       if(g.dashed) poly.setAttribute("stroke-dasharray", "1.4 1.1");
       els.drawGroup.appendChild(poly);
+      if(!g.head) return;
       var head = document.createElementNS("http://www.w3.org/2000/svg","polygon");
       head.setAttribute("points", g.head.map(function(pt){ return pt.x + "," + pt.y; }).join(" "));
       head.setAttribute("fill", col);
@@ -2582,6 +2594,7 @@
   els.drawSvg.addEventListener("pointerdown", function(e){
     if(!isAdmin || playing) return;
     if(state.mode === "text"){ e.preventDefault(); e.stopPropagation(); addLabelAt(e); return; }
+    if(state.mode === "mark"){ e.preventDefault(); e.stopPropagation(); addMarkAt(e); return; }
     if(state.mode !== "draw") return;
     e.preventDefault();
     els.drawSvg.setPointerCapture(e.pointerId);
@@ -2607,7 +2620,8 @@
       els.drawSvg.removeEventListener("pointercancel", onUp);
       // A tap (or a tiny scribble) isn't an arrow — drop it.
       var a = current.points[0], b = current.points[current.points.length-1];
-      if(current.points.length < 2 || Math.sqrt((b.x-a.x)*(b.x-a.x) + (b.y-a.y)*(b.y-a.y)) < 1.5){
+      var minLen = current.type === "pen" ? 0.6 : 1.5;
+      if(current.points.length < 2 || Math.sqrt((b.x-a.x)*(b.x-a.x) + (b.y-a.y)*(b.y-a.y)) < minLen){
         state.drawings = state.drawings.filter(function(d){ return d !== current; });
         renderDrawings();
       }
@@ -2634,14 +2648,19 @@
   }
   function buildLabelEl(l){
     var el = document.createElement("div");
-    el.className = "pitch-label" + (state.selectedLabelId === l.id ? " selected" : "");
+    el.className = "pitch-label" + (l.kind === "mark" ? " mark" : "") + (state.selectedLabelId === l.id ? " selected" : "");
     el.dataset.id = l.id;
     el.style.left = l.x + "%";
     el.style.top = l.y + "%";
     el.style.setProperty("--lc", lineColor(l.color));
-    var span = document.createElement("span");
-    span.textContent = l.text;
-    el.appendChild(span);
+    if(l.kind === "mark"){
+      el.innerHTML = MARK_SVG;
+      el.title = "Mark";
+    } else {
+      var span = document.createElement("span");
+      span.textContent = l.text;
+      el.appendChild(span);
+    }
     if(isAdmin && state.selectedLabelId === l.id){
       var rm = document.createElement("div");
       rm.className = "label-remove no-print";
@@ -2675,7 +2694,7 @@
         el.removeEventListener("pointerup", onUp);
         localGestureActive = false;
         if(moved) return;
-        if(state.selectedLabelId === l.id){ editLabel(l); return; }
+        if(state.selectedLabelId === l.id){ if(l.kind !== "mark") editLabel(l); return; }
         state.selectedLabelId = l.id;
         if(state.selectedZoneId !== null){ state.selectedZoneId = null; renderZones(); }
         renderLabels();
@@ -2716,6 +2735,16 @@
     });
     inp.addEventListener("blur", function(){ finish(true); });
     setTimeout(function(){ inp.focus(); inp.select(); }, 0);
+  }
+  // ✕ markers reuse the label machinery (drag, select, delete, colour,
+  // steps, undo, sync) with kind:"mark" and are drawn as an X, not a pill.
+  var MARK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/></svg>';
+  function addMarkAt(e){
+    var p = pointToPercent(e, els.pitchWrap);
+    var l = { id:uid(), kind:"mark", x:clamp(p.x,2,98), y:clamp(p.y,2,98), text:"✕", color:state.drawColor };
+    state.labels.push(l);
+    renderLabels();
+    setTimeout(histCommit, 0);
   }
   function addLabelAt(e){
     var p = pointToPercent(e, els.pitchWrap);
@@ -2834,7 +2863,7 @@
       return;
     }
     if(e.altKey) return;
-    var TOOL_KEYS = { v:"move", r:"run", p:"pass", d:"dribble", t:"text" };
+    var TOOL_KEYS = { v:"move", r:"run", p:"pass", d:"dribble", b:"pen", x:"mark", t:"text" };
     if(TOOL_KEYS[k]){ e.preventDefault(); setTool(TOOL_KEYS[k]); return; }
     if((e.key === "Delete" || e.key === "Backspace") && deleteSelection()) e.preventDefault();
   });
@@ -3321,6 +3350,7 @@
         g.line.forEach(function(pt, j){ if(j === 0) ctx.moveTo(pt.x * u, pt.y * u); else ctx.lineTo(pt.x * u, pt.y * u); });
         ctx.stroke();
         ctx.restore();
+        if(!g.head) return;
         ctx.fillStyle = col;
         ctx.beginPath();
         g.head.forEach(function(pt, j){ if(j === 0) ctx.moveTo(pt.x * u, pt.y * u); else ctx.lineTo(pt.x * u, pt.y * u); });
@@ -3330,6 +3360,18 @@
       (f.labels || []).forEach(function(l){
         if(!l.text) return;
         var px = l.x / 100 * W, py = l.y / 100 * H, col = lineColor(l.color);
+        if(l.kind === "mark"){
+          var m = 9 * k;
+          ctx.save();
+          ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 4 * k; ctx.shadowOffsetY = 2 * k;
+          ctx.strokeStyle = col; ctx.lineWidth = 4.5 * k; ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(px - m, py - m); ctx.lineTo(px + m, py + m);
+          ctx.moveTo(px + m, py - m); ctx.lineTo(px - m, py + m);
+          ctx.stroke();
+          ctx.restore();
+          return;
+        }
         ctx.font = "800 " + Math.round(13 * k) + "px " + bodyFont;
         var tw = ctx.measureText(l.text).width + 20 * k, th = 24 * k;
         ctx.save();
