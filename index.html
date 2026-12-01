@@ -465,6 +465,7 @@
   .zones-layer{ position:absolute; inset:0; z-index:1; pointer-events:none; }
   .zones-layer .zone{ pointer-events:auto; }
   .zones-layer.mode-draw .zone{ pointer-events:none; }
+  .zones-layer.locked .zone{ pointer-events:none; }
 
   .zone{
     position:absolute;
@@ -984,6 +985,7 @@
           <div class="rail-group">
             <button type="button" class="tool" id="addRectBtn" title="Add a rectangle zone"><svg class="ic"><use href="#i-rect"/></svg><span>Zone</span></button>
             <button type="button" class="tool" id="addCircleBtn" title="Add a circle zone"><svg class="ic"><use href="#i-circle"/></svg><span>Circle</span></button>
+            <button type="button" class="tool" id="lockZonesBtn" title="Lock zones so only players and the ball move (L)" aria-pressed="false"><svg class="ic"><use href="#i-lock"/></svg><span id="lockZonesLabel">Lock</span></button>
             <button type="button" class="tool" id="ballBtn" title="Add / remove the ball"><svg class="ic"><use href="#i-ball"/></svg><span>Ball</span></button>
             <div class="color-wrap">
               <button type="button" class="tool" id="colorBtn" title="Colour for arrows, zones and text" aria-expanded="false"><span class="color-dot" id="colorDot"></span><span>Colour</span></button>
@@ -1962,8 +1964,28 @@
     return el;
   }
 
+  // ---------- lock zones (this device only, not synced) ----------
+  var LOCK_KEY = "tacticsBoard.zonesLocked";
+  var zonesLocked = false;
+  try{ zonesLocked = localStorage.getItem(LOCK_KEY) === "1"; }catch(e){}
+  var lockZonesBtn = document.getElementById("lockZonesBtn");
+  var lockZonesLabel = document.getElementById("lockZonesLabel");
+  function setZonesLocked(on, quiet){
+    zonesLocked = !!on;
+    try{ localStorage.setItem(LOCK_KEY, zonesLocked ? "1" : "0"); }catch(e){}
+    els.zonesLayer.classList.toggle("locked", zonesLocked);
+    lockZonesBtn.classList.toggle("active", zonesLocked);
+    lockZonesBtn.setAttribute("aria-pressed", zonesLocked ? "true" : "false");
+    lockZonesLabel.textContent = zonesLocked ? "Locked" : "Lock";
+    if(zonesLocked && state.selectedZoneId !== null){ state.selectedZoneId = null; renderZones(); }
+    if(!quiet) showToast(zonesLocked ? "Zones locked — only players and the ball move" : "Zones unlocked");
+  }
+  lockZonesBtn.addEventListener("click", function(){ setZonesLocked(!zonesLocked); });
+  setZonesLocked(zonesLocked, true);
+
   els.addRectBtn.addEventListener("click", function(){
     setMode("move");
+    if(zonesLocked) setZonesLocked(false);
     var z = { id:uid(), type:"rect", x:50, y:50, w:28, h:20, color:state.zoneColor };
     state.zones.push(z);
     state.selectedZoneId = z.id;
@@ -1971,6 +1993,7 @@
   });
   els.addCircleBtn.addEventListener("click", function(){
     setMode("move");
+    if(zonesLocked) setZonesLocked(false);
     var w = 22;
     var pd = pitchDims(state.orientation);
     var z = { id:uid(), type:"circle", x:50, y:50, w:w, h:w*(pd.w/pd.h), color:state.zoneColor };
@@ -2940,6 +2963,7 @@
     if(e.altKey) return;
     var TOOL_KEYS = { v:"move", r:"run", p:"pass", d:"dribble", b:"pen", x:"mark", t:"text" };
     if(TOOL_KEYS[k]){ e.preventDefault(); setTool(TOOL_KEYS[k]); return; }
+    if(k === "l"){ e.preventDefault(); setZonesLocked(!zonesLocked); return; }
     if((e.key === "Delete" || e.key === "Backspace") && deleteSelection()) e.preventDefault();
   });
 
