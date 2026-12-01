@@ -2641,15 +2641,17 @@
   }
 
   var lineRemoveEl = null;
-  function renderDrawings(){
-    markDirty();
+  function renderDrawings(uiOnly){
+    if(!uiOnly) markDirty();
     els.drawGroup.innerHTML = "";
     if(lineRemoveEl){ lineRemoveEl.remove(); lineRemoveEl = null; }
     var dims = pitchDims(state.orientation);
     state.drawings.forEach(function(d){
       var g = strokeGeometry(d);
       if(!g) return;
-      if(!d.id) d.id = uid();
+      // Older lines have no id: derive a stable one from the line itself so
+      // it stays the same across sync echoes (a random one would change).
+      if(!d.id){ var p0 = d.points[0] || {x:0,y:0}; d.id = "h" + Math.round(p0.x*100) + "_" + Math.round(p0.y*100) + "_" + d.points.length + "_" + (d.type || "run"); }
       var col = lineColor(d.color);
       var ptsAttr = g.line.map(function(pt){ return pt.x + "," + pt.y; }).join(" ");
       var selected = state.selectedDrawingId === d.id && !playing;
@@ -2708,12 +2710,12 @@
     state.selectedDrawingId = id;
     if(state.selectedZoneId !== null){ state.selectedZoneId = null; renderZones(); }
     if(state.selectedLabelId !== null){ state.selectedLabelId = null; renderLabels(); }
-    renderDrawings();
+    renderDrawings(true);
   }
   function clearLineSelection(){
     if(state.selectedDrawingId === null) return;
     state.selectedDrawingId = null;
-    renderDrawings();
+    renderDrawings(true);
   }
   els.drawGroup.addEventListener("pointerdown", function(e){
     var hit = e.target.closest && e.target.closest(".hit");
@@ -3116,7 +3118,7 @@
     return {
       p: toArr(f.p), o: toArr(f.o),
       ball: (f.ball && typeof f.ball.x === "number") ? { x:f.ball.x, y:f.ball.y } : null,
-      drawings: toArr(f.drawings).map(function(d){ var o = { color:d.color, points:toArr(d.points) }; if(d.type) o.type = d.type; return o; }),
+      drawings: toArr(f.drawings).map(function(d){ var o = { color:d.color, points:toArr(d.points) }; if(d.type) o.type = d.type; if(d.id) o.id = d.id; return o; }),
       zones: toArr(f.zones),
       labels: toArr(f.labels),
       note: f.note || ""
@@ -3768,7 +3770,7 @@
     state.tokenColorA = snap.tokenColorA || PALETTE[0];
     state.tokenColorB = snap.tokenColorB || PALETTE[1];
     state.notes = snap.notes || "";
-    state.drawings = toArr(snap.drawings).map(function(d){ var o = { color:d.color, points:toArr(d.points) }; if(d.type) o.type = d.type; return o; });
+    state.drawings = toArr(snap.drawings).map(function(d){ var o = { color:d.color, points:toArr(d.points) }; if(d.type) o.type = d.type; if(d.id) o.id = d.id; return o; });
     state.labels = toArr(snap.labels);
     state.selectedLabelId = null;
     state.squad = snap.squad || [];
