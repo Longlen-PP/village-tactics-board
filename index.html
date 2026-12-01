@@ -2940,6 +2940,15 @@
     var snap = JSON.parse(JSON.stringify(plan));
     var cur = snapshot();
     ROSTER_KEYS.forEach(function(k){ snap[k] = cur[k]; });
+    // Who plays stays as picked now: keep the plan's positions/roles, but
+    // take each slot's player and the whole bench from the current board.
+    var curPlayers = cur.players || [];
+    snap.players = (snap.players || []).map(function(p, i){
+      var q = curPlayers[i];
+      p.squadId = q ? (q.squadId || null) : null;
+      return p;
+    });
+    snap.bench = cloneJson(cur.bench) || [];
     return snap;
   }
 
