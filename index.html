@@ -197,13 +197,11 @@
   /* ---------- Squad tab ---------- */
   .squad-panel{max-width:900px;}
   .squad-toolbar{display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;}
-  .squad-row .pos{
-    flex:none; width:52px;
-    background:transparent; border:none; border-bottom:1px solid transparent;
-    color:var(--ink-dim); text-align:center; font-size:.78rem; font-weight:600;
-    padding:5px 2px;
+  .squad-row select.pos{
+    flex:none; width:78px; min-height:34px;
+    background:var(--bg-raised); border:1px solid var(--line-strong); border-radius:5px;
+    color:var(--ink); font-size:.84rem; font-weight:700; padding:0 6px;
   }
-  .squad-row .pos:hover, .squad-row .pos:focus{border-bottom-color:var(--line-strong);}
 
   /* ---------- Match board squad-assignment dropdowns ---------- */
   .roster-row select.squad-pick{
@@ -2067,11 +2065,12 @@
       row.innerHTML =
         '<input class="num" value="' + p.num + '" inputmode="numeric" maxlength="2">' +
         '<input class="name" value="' + escapeHtml(p.name) + '" maxlength="16">' +
-        '<input class="pos" value="' + escapeHtml(p.pos || "") + '" maxlength="6" placeholder="Pos">' +
+        '<select class="pos" aria-label="Position"></select>' +
         '<button class="btn tiny danger-outline remove-btn no-print" title="Remove player">✕</button>';
       var numInput = row.querySelector(".num");
       var nameInput = row.querySelector(".name");
       var posInput = row.querySelector(".pos");
+      fillPositionSelect(posInput, p.pos || "");
       var removeBtn = row.querySelector(".remove-btn");
       numInput.disabled = !isAdmin;
       nameInput.disabled = !isAdmin;
@@ -2083,7 +2082,12 @@
         markDirty();
       });
       nameInput.addEventListener("input", function(){ p.name = nameInput.value || "Player"; markDirty(); });
-      posInput.addEventListener("input", function(){ p.pos = posInput.value; markDirty(); });
+      posInput.addEventListener("change", function(){
+        p.pos = posInput.value;
+        markDirty();
+        renderStarterList(); renderBenchList();
+        renderLineup(); renderLineupStarterList(); renderLineupBenchList();
+      });
       removeBtn.addEventListener("click", function(){
         state.squad = state.squad.filter(function(x){ return x.id !== p.id; });
         state.players.forEach(function(sp){ if(sp.squadId === p.id) sp.squadId = null; });
@@ -2097,8 +2101,27 @@
     });
   }
 
+  // EA FC position names. A player saved earlier with a custom value
+  // (e.g. "DM") keeps it: it's added to that row's list as-is.
+  var SQUAD_POSITIONS = ["GK","RB","RWB","CB","LB","LWB","CDM","CM","CAM","RM","LM","RW","LW","CF","ST"];
+  function fillPositionSelect(sel, current){
+    var opts = SQUAD_POSITIONS.slice();
+    if(current && opts.indexOf(current) === -1) opts.unshift(current);
+    sel.innerHTML = '<option value="">Pos</option>' + opts.map(function(v){
+      return '<option value="' + escapeHtml(v) + '">' + escapeHtml(v) + '</option>';
+    }).join("");
+    sel.value = current;
+  }
+  // Lowest shirt number not taken yet: 1, 2, 45 -> 3.
+  function nextFreeShirtNumber(){
+    var used = {};
+    state.squad.forEach(function(p){ used[p.num] = true; });
+    var n = 1;
+    while(used[n]) n++;
+    return n;
+  }
   els.addSquadBtn.addEventListener("click", function(){
-    state.squad.push({ id:uid(), num:1, name:"New Player", pos:"" });
+    state.squad.push({ id:uid(), num:nextFreeShirtNumber(), name:"New Player", pos:"" });
     renderSquadList();
   });
 
