@@ -1,3 +1,11 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1811">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&family=Barlow+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <title>Village Tactics Board</title>
 <style>
   :root{
@@ -25,8 +33,9 @@
     --token-a:#e2a63b;
     --token-b:#5b8ac0;
 
-    --font-display: "Arial Black","Arial Narrow",Arial,sans-serif;
-    --font-body: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --font-display: "Barlow Condensed","Arial Narrow",Arial,sans-serif;
+    --font-body: "Barlow",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    --bg-deep:#0c1811;
     --font-mono: ui-monospace,"SF Mono","Cascadia Mono","Segoe UI Mono",Consolas,monospace;
   }
 
@@ -41,6 +50,12 @@
     -webkit-font-smoothing:antialiased;
   }
   ::selection{background:var(--accent);color:var(--accent-ink);}
+  input,textarea{caret-color:var(--accent);}
+  html{scrollbar-color:var(--bg-panel-2) var(--bg-deep);}
+  ::-webkit-scrollbar{width:10px;height:10px;}
+  ::-webkit-scrollbar-track{background:var(--bg-deep);}
+  ::-webkit-scrollbar-thumb{background:var(--bg-panel-2);border-radius:10px;border:2px solid var(--bg-deep);}
+  .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
   a{color:var(--accent);}
   button{font-family:inherit;}
   input,textarea,select,button{
@@ -58,62 +73,69 @@
   .app{
     max-width:1640px;
     margin:0 auto;
-    padding:28px 24px 64px;
+    padding:18px 24px 56px;
     display:flex;
     flex-direction:column;
-    gap:20px;
+    gap:16px;
   }
 
-  /* ---------- Header / masthead ---------- */
-  .masthead{
-    display:flex;
-    flex-wrap:wrap;
-    align-items:flex-end;
-    justify-content:space-between;
-    gap:16px 28px;
-    padding-bottom:18px;
-    border-bottom:1px solid var(--line-strong);
+  /* ---------- App bar ---------- */
+  .appbar{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    align-items:center;
+    gap:12px 20px;
+    padding-bottom:14px;
+    border-bottom:1px solid var(--line);
   }
-  .masthead-left{display:flex; flex-direction:column; gap:6px; min-width:260px;}
-  .eyebrow{
-    font-size:.72rem;
-    letter-spacing:.14em;
-    text-transform:uppercase;
-    color:var(--accent);
-    font-weight:700;
-  }
-  .team-name-row{display:flex; align-items:center; gap:10px;}
+  .brand{display:flex; align-items:center; gap:12px; min-width:0;}
   .team-logo{
     width:56px; height:56px; object-fit:contain; flex:none;
   }
   .team-name{
     font-family:var(--font-display);
-    font-weight:900;
-    font-size:clamp(1.7rem,3.6vw,2.5rem);
-    letter-spacing:-.01em;
+    font-weight:800;
+    font-size:clamp(1.6rem,3vw,2.2rem);
+    line-height:1;
+    letter-spacing:.01em;
+    min-width:0;
     text-transform:uppercase;
     background:transparent;
     border:none;
     color:var(--ink);
     padding:2px 0;
     width:100%;
-    max-width:520px;
-    text-wrap:balance;
+    max-width:440px;
+    border-radius:var(--radius-sm);
   }
+  .team-name:not(:disabled):hover{background:rgba(238,240,230,.04);}
+  .team-name:disabled{opacity:1; cursor:default;}
   .btn{
     appearance:none;
     border:1px solid var(--line-strong);
     background:var(--bg-panel);
     color:var(--ink);
-    padding:8px 14px;
+    padding:0 14px;
+    min-height:36px;
     border-radius:var(--radius-sm);
-    font-size:.82rem;
-    font-weight:600;
+    font-size:.86rem;
+    font-weight:700;
     cursor:pointer;
     letter-spacing:.01em;
     white-space:nowrap;
+    display:inline-flex; align-items:center; justify-content:center; gap:7px;
   }
-  .btn:hover{border-color:var(--accent);}
+  .btn .ic{width:17px;height:17px;}
+  .btn:hover{border-color:rgba(238,240,230,.4); background:var(--bg-panel-2);}
+  .btn.ghost{background:transparent; border-color:transparent; color:var(--ink-dim);}
+  .btn.ghost:hover{color:var(--ink); background:var(--bg-panel);}
+  .icon-btn{
+    appearance:none; border:none; background:transparent; color:var(--ink-dim);
+    width:34px; height:34px; border-radius:var(--radius-sm);
+    display:inline-flex; align-items:center; justify-content:center; cursor:pointer; flex:none;
+  }
+  .icon-btn:hover{background:var(--bg-panel-2); color:var(--ink);}
+  .icon-btn[disabled]{opacity:.35; cursor:not-allowed; background:transparent;}
   .btn.primary{
     background:var(--accent);
     border-color:var(--accent);
@@ -121,56 +143,56 @@
     font-weight:800;
   }
   .btn.primary:hover{filter:brightness(1.06);}
-  .btn.danger-outline{border-color:var(--danger); color:var(--danger);}
+  .btn.danger-outline{border-color:var(--danger); color:#ef7d8b;}
   .btn.danger-outline:hover{background:var(--danger); color:var(--danger-ink);}
-  .btn.tiny{padding:4px 9px; font-size:.72rem; border-radius:5px;}
+  .btn.tiny{padding:0 10px; min-height:30px; font-size:.76rem; border-radius:5px;}
   .btn[disabled]{opacity:.4; cursor:not-allowed;}
   input:disabled, textarea:disabled, select:disabled{ opacity:.55; cursor:not-allowed; }
 
-  .masthead-right{display:flex; gap:10px; align-self:center; position:relative;}
+  .masthead-right{display:flex; justify-content:flex-end; position:relative;}
+  .masthead-right > div{display:flex; align-items:center; gap:6px;}
   .admin-badge{
-    font-size:.78rem; font-weight:700; color:var(--accent);
-    display:inline-flex; align-items:center; gap:4px;
+    font-size:.84rem; font-weight:700; color:var(--ink-dim);
+    display:inline-flex; align-items:center; gap:7px; padding:0 6px;
   }
+  .live-dot{width:8px;height:8px;border-radius:50%;background:#4caf6e;box-shadow:0 0 0 3px rgba(76,175,110,.18);}
   .auth-popover{
     position:absolute; top:calc(100% + 8px); right:0;
     background:var(--bg-panel); border:1px solid var(--line-strong);
     border-radius:var(--radius-sm); padding:10px; box-shadow:var(--shadow);
-    display:none; flex-direction:column; gap:6px; width:200px; z-index:20;
+    display:none; flex-direction:column; gap:8px; width:220px; z-index:40;
   }
   .auth-popover.show{display:flex;}
   .auth-popover input{
     background:var(--bg-raised); border:1px solid var(--line-strong); border-radius:5px;
-    color:var(--ink); padding:6px 8px; font-size:.8rem;
+    color:var(--ink); padding:8px 10px; font-size:.9rem;
   }
   .auth-error{color:var(--danger); font-size:.72rem; min-height:14px;}
 
   .view-only-banner{
-    background:rgba(226,166,59,.12); border:1px solid rgba(226,166,59,.35);
-    color:var(--ink-dim); font-size:.8rem; font-weight:600;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    background:var(--bg-raised); border:1px solid var(--line);
+    color:var(--ink-dim); font-size:.86rem; font-weight:600;
     padding:8px 14px; border-radius:var(--radius-sm);
-    text-align:center;
   }
   .pitch-wrap.view-only .token,
   .pitch-wrap.view-only .zone,
   .pitch-wrap.view-only .drawings-svg{ pointer-events:none !important; cursor:default !important; }
 
-  /* ---------- Top-level tabs (Match Board / Squad / Opponent) ---------- */
-  .top-tabs{ display:flex; gap:8px; flex-wrap:wrap; }
-  .top-tab{
-    appearance:none;
-    border:1px solid var(--line-strong);
-    background:var(--bg-panel);
-    color:var(--ink-dim);
-    padding:8px 16px;
-    border-radius:999px;
-    font-size:.82rem;
-    font-weight:700;
-    cursor:pointer;
-    letter-spacing:.01em;
+  /* ---------- Top-level tabs (segmented) ---------- */
+  .top-tabs{
+    display:inline-flex; gap:2px; padding:3px;
+    background:var(--bg-deep); border:1px solid var(--line); border-radius:10px;
   }
-  .top-tab:hover{border-color:var(--accent); color:var(--ink);}
-  .top-tab.active{background:var(--accent); border-color:var(--accent); color:var(--accent-ink);}
+  .top-tab{
+    appearance:none; border:none; background:transparent; color:var(--ink-dim);
+    min-height:36px; padding:0 16px; border-radius:7px;
+    font-size:.9rem; font-weight:700; cursor:pointer; letter-spacing:.01em;
+    display:inline-flex; align-items:center; gap:7px;
+  }
+  .top-tab:hover{color:var(--ink);}
+  .top-tab.active{background:var(--bg-panel-2); color:var(--ink); box-shadow:0 2px 6px rgba(0,0,0,.3);}
+  .top-tab.active .ic{color:var(--accent);}
 
   /* ---------- Squad tab ---------- */
   .squad-panel{max-width:900px;}
@@ -220,7 +242,7 @@
   }
   .lineup-logo{width:84px; height:84px; object-fit:contain; flex:none;}
   .lineup-eyebrow{font-size:.78rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-dim);}
-  .lineup-heading{font-family:var(--font-display); font-weight:900; font-size:1.7rem; line-height:1.05; text-transform:uppercase; color:var(--accent);}
+  .lineup-heading{font-family:var(--font-display); font-weight:800; font-size:2rem; line-height:1.05; text-transform:uppercase; color:var(--accent);}
   .lineup-body{display:flex; gap:16px; padding:20px;}
   .lineup-list{flex:0 0 190px; display:flex; flex-direction:column; gap:9px;}
   .lineup-list-row{display:flex; align-items:center; gap:8px; color:#f4f6ef; font-size:.84rem; font-weight:700;}
@@ -256,8 +278,8 @@
   /* ---------- Workspace layout ---------- */
   .workspace{
     display:grid;
-    grid-template-columns:minmax(0,2.3fr) minmax(300px,1fr);
-    gap:20px;
+    grid-template-columns:minmax(0,1fr) 320px;
+    gap:18px;
     align-items:start;
   }
   @media (max-width:1000px){
@@ -272,7 +294,7 @@
     box-shadow:var(--shadow);
   }
   h2.section-title{
-    font-size:.74rem;
+    font-size:.8rem;
     text-transform:uppercase;
     letter-spacing:.12em;
     color:var(--ink-dim);
@@ -290,49 +312,84 @@
     letter-spacing:0;
   }
 
-  /* ---------- Board toolbar ---------- */
-  .board-panel{padding:14px 16px 16px;}
-  .board-image-toolbar{margin-bottom:10px;}
-  .board-toolbar{
-    display:flex;
-    flex-direction:column;
-    margin-bottom:14px;
-    border:1px solid var(--line);
-    border-radius:var(--radius-sm);
-    background:var(--bg-raised);
+  /* ---------- Board: head row, tool rail, setup sheet ---------- */
+  .board-panel{min-width:0;}
+  .board-head{display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;}
+  .setup-wrap{position:relative;}
+  .setup-formation{
+    font-family:var(--font-mono); font-size:.78rem; color:var(--accent);
+    background:var(--bg-deep); border-radius:4px; padding:2px 6px; margin-left:2px;
   }
-  .toolbar-row{
-    display:flex;
-    flex-wrap:wrap;
-    align-items:center;
-    gap:10px 16px;
-    padding:10px 12px;
+  .setup-sheet{
+    display:none; position:absolute; top:calc(100% + 8px); left:0; z-index:35;
+    width:400px; max-width:calc(100vw - 32px);
+    background:var(--bg-panel); border:1px solid var(--line-strong); border-radius:var(--radius-md);
+    box-shadow:0 18px 40px rgba(0,0,0,.5);
   }
-  .toolbar-row + .toolbar-row{ border-top:1px solid var(--line); }
-  .toolbar-row-label{
-    font-size:.66rem;
-    text-transform:uppercase;
-    letter-spacing:.12em;
-    color:var(--ink-faint);
-    font-weight:800;
-    flex:none;
-    width:78px;
+  .setup-wrap.open .setup-sheet{display:block;}
+  .sheet-backdrop{display:none;}
+  .sheet-head{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 10px 10px 16px; border-bottom:1px solid var(--line);
+    font-family:var(--font-display); font-weight:800; font-size:1.15rem; letter-spacing:.02em; text-transform:uppercase;
   }
+  .sheet-group{display:flex; flex-direction:column; gap:12px; padding:14px 16px;}
+  .sheet-group + .sheet-group{border-top:1px solid var(--line);}
+  .sheet-group .btn{align-self:flex-start;}
+  .sheet-row{display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap;}
+  .field.grow{flex:1; min-width:140px;}
+  .field.grow select{width:100%;}
+
+  .board-stage{display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px; align-items:start;}
+  .pitch-col{min-width:0;}
+  .tool-rail{
+    position:sticky; top:12px; z-index:20;
+    display:flex; flex-direction:column; gap:4px;
+    padding:6px; width:68px;
+    background:var(--bg-deep); border:1px solid var(--line); border-radius:12px;
+  }
+  .rail-group{display:flex; flex-direction:column; gap:2px;}
+  .rail-group + .rail-group{border-top:1px solid var(--line); padding-top:4px;}
+  .tool{
+    appearance:none; border:none; background:transparent; color:var(--ink-dim);
+    width:100%; min-height:50px; padding:6px 2px 5px; border-radius:8px; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    font-size:.68rem; font-weight:700; letter-spacing:.02em;
+  }
+  .tool .ic{width:21px; height:21px;}
+  .tool:hover{background:var(--bg-panel); color:var(--ink);}
+  .tool.active{background:var(--accent); color:var(--accent-ink);}
+  .tool[disabled]{opacity:.32; cursor:not-allowed; background:transparent; color:var(--ink-dim);}
+  .tool.armed{color:var(--danger);}
+  .tool[aria-pressed="true"]{color:var(--accent); background:var(--bg-panel);}
+  .color-wrap{position:relative;}
+  .color-dot{width:20px; height:20px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 2px var(--bg-deep), 0 0 0 3.5px rgba(238,240,230,.35);}
+  .color-pop{
+    display:none; position:absolute; left:calc(100% + 10px); top:0; z-index:35;
+    grid-template-columns:repeat(4, 30px); gap:8px; padding:10px;
+    background:var(--bg-panel); border:1px solid var(--line-strong); border-radius:var(--radius-md);
+    box-shadow:0 14px 30px rgba(0,0,0,.45);
+  }
+  .color-pop.show{display:grid;}
+  .color-pop .swatch{width:30px; height:30px;}
+
   .field{display:flex; flex-direction:column; gap:3px;}
+  .field{gap:5px;}
   .field label{
-    font-size:.66rem;
+    font-size:.72rem;
     text-transform:uppercase;
-    letter-spacing:.1em;
-    color:var(--ink-faint);
+    letter-spacing:.08em;
+    color:var(--ink-dim);
     font-weight:700;
   }
   select{
     background:var(--bg-raised);
     border:1px solid var(--line-strong);
     color:var(--ink);
-    padding:6px 8px;
+    min-height:36px;
+    padding:0 8px;
     border-radius:var(--radius-sm);
-    font-size:.82rem;
+    font-size:.86rem;
     font-weight:600;
   }
   .seg{
@@ -346,8 +403,9 @@
     border:none;
     background:var(--bg-raised);
     color:var(--ink-dim);
-    padding:7px 12px;
-    font-size:.78rem;
+    min-height:34px;
+    padding:0 12px;
+    font-size:.84rem;
     font-weight:700;
     cursor:pointer;
   }
@@ -355,8 +413,8 @@
   .seg button.active{background:var(--accent); color:var(--accent-ink);}
 
   .toggle-row{display:flex; align-items:center; gap:8px;}
-  .toggle-row input[type=checkbox]{accent-color:var(--team-b); width:15px; height:15px;}
-  .toggle-row label{font-size:.78rem; color:var(--ink-dim); font-weight:600;}
+  .toggle-row input[type=checkbox]{accent-color:var(--accent); width:18px; height:18px;}
+  .toggle-row label{font-size:.92rem; color:var(--ink); font-weight:600;}
 
   .draw-colors{display:none; align-items:center; gap:6px;}
   .draw-colors.show{display:flex;}
@@ -366,12 +424,12 @@
     cursor:pointer;
     padding:0;
   }
-  .swatch.mini{width:18px; height:18px;}
+  .swatch.mini{width:26px; height:26px;}
   .swatch[data-c="accent"]{background:var(--accent);}
   .swatch[data-c="team-b"]{background:var(--team-b);}
   .swatch[data-c="danger"]{background:var(--danger);}
-  .swatch.active{border-color:var(--ink);}
-  .swatch-row{display:flex; gap:5px; flex-wrap:wrap; max-width:170px;}
+  .swatch.active{border-color:var(--bg-panel); box-shadow:0 0 0 2px var(--ink);}
+  .swatch-row{display:flex; gap:8px; flex-wrap:wrap;}
 
   .toolbar-spacer{flex:1;}
 
@@ -380,14 +438,15 @@
     position:relative;
     width:100%;
     aspect-ratio: 106 / 68;
-    max-height:min(86vh,1150px);
+    max-width:calc(min(78vh,1100px) * 106 / 68);
     margin:0 auto;
-    border-radius:8px;
+    border-radius:10px;
     overflow:hidden;
     background: repeating-linear-gradient(180deg, var(--pitch-a) 0 12.5%, var(--pitch-b) 12.5% 25%);
-    box-shadow: inset 0 0 0 1px var(--line-strong);
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.25), inset 0 0 60px rgba(0,0,0,.22), 0 12px 30px rgba(0,0,0,.35);
     touch-action:none;
   }
+  .pitch-wrap.portrait{max-width:calc(min(78vh,1100px) * 68 / 106);}
   .pitch-wrap svg{position:absolute; inset:0; width:100%; height:100%; display:block;}
   .markings{ pointer-events:none; }
   .markings path, .markings rect, .markings circle, .markings line{
@@ -443,11 +502,37 @@
     opacity:.92;
   }
 
-  .opp-layer{ position:absolute; inset:0; z-index:3; pointer-events:none; }
+  .drawings-svg.mode-draw{ cursor:crosshair; }
+  .drawings-svg.mode-text{ pointer-events:auto; cursor:text; }
+
+  .labels-layer{ position:absolute; inset:0; z-index:3; pointer-events:none; }
+  .labels-layer .pitch-label{ pointer-events:auto; }
+  .labels-layer.mode-draw .pitch-label{ pointer-events:none; }
+  .pitch-label{
+    position:absolute; transform:translate(-50%,-50%);
+    padding:3px 9px; border-radius:6px;
+    background:rgba(10,20,14,.86); color:var(--lc, #f4f6ef);
+    border:1px solid var(--lc, #f4f6ef);
+    font-size:.82rem; font-weight:800; letter-spacing:.02em; white-space:nowrap;
+    cursor:grab; user-select:none; -webkit-user-select:none; touch-action:none;
+    box-shadow:0 3px 8px rgba(0,0,0,.35);
+  }
+  .pitch-label.selected{outline:2px solid rgba(238,240,230,.6); outline-offset:2px;}
+  .pitch-label input{
+    background:transparent; border:none; outline:none; color:inherit; font:inherit; letter-spacing:inherit;
+    width:12ch; padding:0;
+  }
+  .label-remove{
+    position:absolute; top:-11px; right:-11px; width:22px; height:22px; border-radius:50%;
+    background:var(--danger); color:#fff; border:2px solid var(--bg-panel);
+    display:flex; align-items:center; justify-content:center; font-size:.74rem; font-weight:800; line-height:1; cursor:pointer;
+  }
+
+  .opp-layer{ position:absolute; inset:0; z-index:4; pointer-events:none; }
   .opp-layer .token{ pointer-events:auto; }
   .opp-layer.mode-draw .token{ pointer-events:none; }
 
-  .tokens-layer{ position:absolute; inset:0; z-index:4; pointer-events:none; }
+  .tokens-layer{ position:absolute; inset:0; z-index:5; pointer-events:none; }
   .tokens-layer .token{ pointer-events:auto; }
   .tokens-layer.mode-draw .token{ pointer-events:none; }
 
@@ -481,11 +566,11 @@
     box-shadow:0 3px 8px rgba(0,0,0,.4);
   }
   .token .label{
-    font-size:.66rem;
+    font-size:.72rem;
     font-weight:700;
-    color:var(--ink);
-    background:rgba(16,31,22,.72);
-    padding:1px 6px;
+    color:#fff;
+    background:rgba(8,16,11,.8);
+    padding:1px 7px;
     border-radius:999px;
     white-space:nowrap;
     letter-spacing:.02em;
@@ -502,47 +587,67 @@
 
   .pitch-wrap.playing .token,
   .pitch-wrap.playing .zone,
-  .pitch-wrap.playing .drawings-svg{ pointer-events:none !important; transition:none !important; }
+  .pitch-wrap.playing .drawings-svg,
+  .pitch-wrap.playing .pitch-label{ pointer-events:none !important; transition:none !important; }
 
-  /* ---------- Steps bar ---------- */
+  /* ---------- Steps timeline ---------- */
   .steps-bar{
-    margin-top:10px;
+    margin-top:12px;
     border:1px solid var(--line);
-    border-radius:var(--radius-sm);
-    background:var(--bg-raised);
-    padding:8px 12px;
-    display:flex; flex-direction:column; gap:8px;
+    border-radius:12px;
+    background:var(--bg-deep);
+    padding:10px 12px;
+    display:flex; flex-direction:column; gap:10px;
   }
-  .steps-row{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; }
-  .steps-empty{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; font-size:.76rem; color:var(--ink-dim); }
-  .step-pills{ display:flex; flex-wrap:wrap; gap:4px; }
+  .steps-main{display:flex; flex-direction:column; gap:10px;}
+  .steps-row{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+  .steps-empty{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; font-size:.9rem; color:var(--ink-dim); }
+  .play-btn{
+    appearance:none; border:none; cursor:pointer; flex:none;
+    width:44px; height:44px; border-radius:50%;
+    background:var(--accent); color:var(--accent-ink);
+    display:inline-flex; align-items:center; justify-content:center;
+    box-shadow:0 4px 12px rgba(0,0,0,.35);
+  }
+  .play-btn .ic{width:20px; height:20px; stroke:none;}
+  .play-btn:hover{filter:brightness(1.07);}
+  .play-btn[disabled]{opacity:.35; cursor:not-allowed; box-shadow:none;}
+  .timeline{
+    display:flex; align-items:center; gap:2px; min-width:0;
+    background:var(--bg-raised); border:1px solid var(--line); border-radius:999px; padding:3px;
+  }
+  .step-pills{ display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; }
+  .step-pills::-webkit-scrollbar{display:none;}
   .step-pill{
-    min-width:28px; height:28px; padding:0 6px;
-    border-radius:999px;
-    border:1px solid var(--line-strong);
-    background:var(--bg-panel);
-    color:var(--ink-dim);
-    font-family:var(--font-mono); font-weight:700; font-size:.78rem;
-    cursor:pointer;
+    appearance:none; flex:none;
+    min-width:34px; height:34px; padding:0 8px;
+    border-radius:999px; border:1px solid transparent;
+    background:var(--bg-panel); color:var(--ink-dim);
+    font-family:var(--font-mono); font-weight:700; font-size:.84rem;
+    cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
   }
-  .step-pill.active{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
-  .step-pill[disabled]{ cursor:default; }
-  .steps-bar select{ padding:4px 6px; font-size:.74rem; }
+  .step-pill:hover{color:var(--ink); border-color:var(--line-strong);}
+  .step-pill.active{ background:var(--accent); color:var(--accent-ink); }
+  .step-pill.add{background:transparent; border:1px dashed var(--line-strong); color:var(--ink-dim);}
+  .step-pill.add:hover{border-color:var(--accent); color:var(--accent);}
+  .step-pill[disabled]{ cursor:default; opacity:.6; }
+  .timeline .icon-btn{width:32px; height:32px; border-radius:50%;}
   .step-note-input{
     width:100%;
-    background:var(--bg-panel);
+    background:var(--bg-raised);
     border:1px solid var(--line-strong);
     border-radius:var(--radius-sm);
     color:var(--ink);
-    padding:6px 9px;
-    font-size:.8rem;
+    padding:0 12px; min-height:40px;
+    font-size:.92rem;
   }
-  .step-note-view{ font-size:.85rem; color:var(--ink); font-weight:600; }
+  .step-note-input::placeholder{color:#8aa08c;}
+  .step-note-view{ font-size:.95rem; color:var(--ink); font-weight:600; }
 
   .pitch-hint{
-    margin-top:8px;
-    font-size:.74rem;
-    color:var(--ink-faint);
+    margin-top:10px;
+    font-size:.82rem;
+    color:var(--ink-dim);
     text-align:center;
   }
 
@@ -612,7 +717,7 @@
     line-height:1.6;
     resize:vertical;
   }
-  textarea.notes::placeholder{color:var(--ink-faint);}
+  textarea.notes::placeholder{color:#8aa08c;}
 
   .save-row{display:flex; gap:8px; margin-bottom:10px;}
   .save-row input{
@@ -639,7 +744,7 @@
 
   .toast{
     position:fixed;
-    bottom:20px; right:20px;
+    bottom:20px; left:50%; translate:-50% 0;
     background:var(--accent);
     color:var(--accent-ink);
     padding:10px 16px;
@@ -659,6 +764,56 @@
     .toast{transition:opacity .2s ease, transform .2s ease;}
   }
 
+  /* ---------- Phones ---------- */
+  @media (max-width:760px){
+    .app{padding:12px 12px 32px; gap:12px;}
+    body.is-admin.on-board .app{padding-bottom:calc(96px + env(safe-area-inset-bottom));}
+    .appbar{grid-template-columns:minmax(0,1fr) auto; padding-bottom:10px;}
+    .top-tabs{grid-column:1 / -1; grid-row:2; display:grid; grid-template-columns:repeat(3,1fr);}
+    .top-tab{justify-content:center; min-height:40px; padding:0 8px;}
+    .team-name{font-size:1.5rem;}
+    .btn{min-height:40px;}
+    .board-head{margin-bottom:10px;}
+    .board-stage{display:block;}
+    .tool-rail{
+      position:fixed; left:0; right:0; bottom:0; top:auto; z-index:30;
+      width:auto; flex-direction:row; gap:0;
+      padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+      border-radius:14px 14px 0 0; border-width:1px 0 0;
+      background:rgba(12,24,17,.97);
+      box-shadow:0 -8px 24px rgba(0,0,0,.4);
+      overflow-x:auto; scrollbar-width:none;
+    }
+    .tool-rail::-webkit-scrollbar{display:none;}
+    .rail-group{flex-direction:row; gap:0; flex:none;}
+    .rail-group + .rail-group{border-top:none; padding-top:0; border-left:1px solid var(--line); margin-left:4px; padding-left:4px;}
+    .tool{width:54px; min-height:54px;}
+    .color-wrap{position:static;}
+    .color-pop{position:fixed; left:12px; right:12px; top:auto; bottom:calc(80px + env(safe-area-inset-bottom)); grid-template-columns:repeat(8,1fr); justify-items:center;}
+    .setup-sheet{
+      position:fixed; left:0; right:0; bottom:0; top:auto; width:auto; max-width:none;
+      max-height:85vh; overflow-y:auto; border-radius:16px 16px 0 0;
+      padding-bottom:env(safe-area-inset-bottom);
+    }
+    .setup-wrap.open .sheet-backdrop{display:block; position:fixed; inset:0; z-index:34; background:rgba(0,0,0,.5);}
+    .pitch-wrap{border-radius:8px;}
+    .token .badge{width:30px; height:30px; font-size:.8rem;}
+    .token .label{font-size:.64rem; padding:0 5px;}
+    .steps-bar{padding:10px;}
+    .steps-row .toolbar-spacer{display:none;}
+    .steps-row{display:grid; grid-template-columns:auto 1fr 1fr; grid-template-areas:"play tl tl" "speed del exp"; gap:8px;}
+    .steps-row .play-btn{grid-area:play;}
+    .steps-row .timeline{grid-area:tl;}
+    .steps-row #stepSpeedSel{grid-area:speed; min-height:40px;}
+    .steps-row #stepDelBtn{grid-area:del; padding:0 8px;}
+    .steps-row #exportVideoBtn{grid-area:exp; padding:0 8px;}
+    .step-pills{flex:1; min-width:0;}
+    .pitch-hint{display:none;}
+    .toast{bottom:calc(92px + env(safe-area-inset-bottom));}
+    .sidebar .panel{padding:14px;}
+    .roster-row select.squad-pick{min-height:40px; font-size:.9rem;}
+  }
+
   @media print{
     .no-print{display:none !important;}
     body{background:#fff; color:#000;}
@@ -669,192 +824,229 @@
   }
 </style>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="M5 3.5l13 7.2-5.6 1.5 3.4 6.1-2.4 1.3-3.4-6.1L5.6 17.4z"/></symbol>
+    <symbol id="i-run" viewBox="0 0 24 24"><path d="M4 19c3-1 5-4 7-8s4-6 8-7"/><path d="M14.5 3.6L19 4l-1.6 4.2"/></symbol>
+    <symbol id="i-pass" viewBox="0 0 24 24"><path d="M4 20L18 6" stroke-dasharray="2.6 2.4"/><path d="M12.5 5.5H18.5V11.5"/></symbol>
+    <symbol id="i-dribble" viewBox="0 0 24 24"><path d="M3.5 17.5c1.5-2.5 3-2.5 4 0s2.5 2.5 4 0 2.5-2.5 4 0 2 1.5 3-1"/><path d="M15.5 11.6l3.4 3.2-4.4 1.2"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6.5V5h14v1.5"/><path d="M12 5v14"/><path d="M9 19h6"/></symbol>
+    <symbol id="i-rect" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2"/></symbol>
+    <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/></symbol>
+    <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8.2l3.2 2.3-1.2 3.8h-4l-1.2-3.8z"/><path d="M12 4v4.2M15.2 10.5l3.9-1.3M14 14.3l2.3 3.3M10 14.3l-2.3 3.3M8.8 10.5L4.9 9.2"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.5 13.5L4 9l4.5-4.5"/><path d="M4.5 9H14a5.5 5.5 0 0 1 0 11h-3"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15.5 13.5L20 9l-4.5-4.5"/><path d="M19.5 9H10a5.5 5.5 0 0 0 0 11h3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 12.5h9l1-12.5"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5l5.5-3v9l-5.5-3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-board" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.5"/><path d="M3 9.5h2.5v5H3M21 9.5h-2.5v5H21"/></symbol>
+    <symbol id="i-squad" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3.3 2.7-5 5.5-5s4.9 1.7 5.5 5"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.5 14.2c2.6-.3 4.4 1.2 5 4.3"/></symbol>
+    <symbol id="i-lineup" viewBox="0 0 24 24"><path d="M8 3.5L4 6l1.5 3.5L7 9v11.5h10V9l1.5.5L20 6l-4-2.5c-.7 1.4-2.1 2.2-4 2.2s-3.3-.8-4-2.2z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  </defs>
+</svg>
+
 <div class="app">
 
-  <header class="masthead">
-    <div class="masthead-left">
-      <div class="eyebrow">Match Plan · Tactics Board</div>
-      <div class="team-name-row">
-        <img class="team-logo" id="teamLogo" src="village-esport-logo.png" alt="Team logo">
-        <input class="team-name" id="teamName" value="My Team" maxlength="28" aria-label="Team name">
-      </div>
+  <header class="appbar">
+    <div class="brand">
+      <img class="team-logo" id="teamLogo" src="village-esport-logo.png" alt="Team logo">
+      <input class="team-name" id="teamName" value="My Team" maxlength="28" aria-label="Team name">
     </div>
+    <nav class="top-tabs no-print" id="topTabs" aria-label="Sections">
+      <button type="button" class="top-tab active" data-tab="board"><svg class="ic"><use href="#i-board"/></svg><span>Board</span></button>
+      <button type="button" class="top-tab" data-tab="squad"><svg class="ic"><use href="#i-squad"/></svg><span>Squad</span></button>
+      <button type="button" class="top-tab" data-tab="lineup"><svg class="ic"><use href="#i-lineup"/></svg><span>Lineup</span></button>
+    </nav>
     <div class="masthead-right no-print">
       <div id="authLoggedOut">
-        <button class="btn tiny" id="adminLoginToggle" type="button">🔒 Admin Login</button>
+        <button class="btn ghost" id="adminLoginToggle" type="button"><svg class="ic"><use href="#i-lock"/></svg>Admin</button>
         <div class="auth-popover" id="authPopover">
           <input type="password" id="authPassword" placeholder="Admin PIN" autocomplete="current-password">
-          <button class="btn tiny primary" id="authSubmitBtn" type="button">Unlock</button>
+          <button class="btn primary" id="authSubmitBtn" type="button">Unlock</button>
           <div class="auth-error" id="authError"></div>
         </div>
       </div>
       <div id="authLoggedIn" style="display:none;">
-        <span class="admin-badge">🟢 Admin</span>
-        <button class="btn tiny" id="authLogoutBtn" type="button">Log out</button>
+        <span class="admin-badge"><span class="live-dot"></span>Admin</span>
+        <button class="btn ghost" id="authLogoutBtn" type="button">Log out</button>
       </div>
     </div>
   </header>
 
-  <div class="view-only-banner no-print" id="viewOnlyBanner">👀 View only — connected live. Log in as admin to edit.</div>
-
-  <nav class="top-tabs no-print" id="topTabs">
-    <button type="button" class="top-tab active" data-tab="board">⚽ Match Board</button>
-    <button type="button" class="top-tab" data-tab="squad">🧑‍🤝‍🧑 Squad</button>
-    <button type="button" class="top-tab" data-tab="lineup">🖼️ Lineup</button>
-  </nav>
+  <div class="view-only-banner no-print" id="viewOnlyBanner"><svg class="ic"><use href="#i-eye"/></svg>Watching live. Log in as admin to edit.</div>
 
   <div class="workspace" id="tabBoard">
 
-    <section class="panel board-panel">
-      <div class="board-image-toolbar no-print">
-        <button class="btn tiny" id="saveImageBtn" type="button">📸 Save Board Image</button>
-      </div>
-      <div class="board-toolbar no-print" id="boardToolbar" style="display:none;">
-        <div class="toolbar-row">
-          <span class="toolbar-row-label">Setup</span>
-          <div class="field">
-            <label for="formationSel">Our Formation</label>
-            <select id="formationSel"></select>
-          </div>
-          <div class="field">
-            <label>Mode</label>
-            <div class="seg">
-              <button type="button" id="modeMoveBtn" class="active">Move</button>
-              <button type="button" id="modeDrawBtn">Draw</button>
+    <section class="board-panel">
+      <div class="board-head no-print">
+        <div class="setup-wrap" id="setupWrap" style="display:none;">
+          <button class="btn" id="setupBtn" type="button" aria-expanded="false" aria-controls="setupSheet">
+            <svg class="ic"><use href="#i-sliders"/></svg>Setup <span class="setup-formation" id="setupFormationLabel">4-4-2</span>
+          </button>
+          <div class="sheet-backdrop" id="setupBackdrop"></div>
+          <div class="setup-sheet" id="setupSheet" role="dialog" aria-label="Board setup">
+            <div class="sheet-head">
+              <span>Board setup</span>
+              <button class="icon-btn" id="setupCloseBtn" type="button" aria-label="Close setup"><svg class="ic"><use href="#i-close"/></svg></button>
+            </div>
+            <div class="sheet-group">
+              <div class="sheet-row">
+                <div class="field grow">
+                  <label for="formationSel">Our formation</label>
+                  <select id="formationSel"></select>
+                </div>
+                <div class="field">
+                  <label>Pitch</label>
+                  <div class="seg">
+                    <button type="button" id="orientLandscapeBtn" class="active">Landscape</button>
+                    <button type="button" id="orientPortraitBtn">Portrait</button>
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <label>Our colour</label>
+                <div class="swatch-row" id="teamAColorSwatches"></div>
+              </div>
+              <button class="btn" id="resetPosBtn" type="button">Reset our positions</button>
+            </div>
+            <div class="sheet-group">
+              <div class="toggle-row">
+                <input type="checkbox" id="oppToggle">
+                <label for="oppToggle">Show opponent</label>
+              </div>
+              <div class="field" id="oppFormationField" style="display:none;">
+                <label for="oppFormationSel">Opponent formation</label>
+                <select id="oppFormationSel"></select>
+              </div>
+              <div class="field" id="teamBColorField" style="display:none;">
+                <label>Opponent colour</label>
+                <div class="swatch-row" id="teamBColorSwatches"></div>
+              </div>
+              <button class="btn" id="resetOppPosBtn" type="button" style="display:none;">Reset opponent</button>
             </div>
           </div>
-          <div class="field">
-            <label>Pitch</label>
-            <div class="seg">
-              <button type="button" id="orientLandscapeBtn" class="active">Landscape</button>
-              <button type="button" id="orientPortraitBtn">Portrait</button>
+        </div>
+        <div class="toolbar-spacer"></div>
+        <button class="btn" id="saveImageBtn" type="button"><svg class="ic"><use href="#i-image"/></svg>Save image</button>
+      </div>
+
+      <div class="board-stage">
+        <div class="tool-rail no-print" id="boardToolbar" style="display:none;" role="toolbar" aria-label="Board tools">
+          <div class="rail-group">
+            <button type="button" class="tool active" data-tool="move" title="Move players (V)"><svg class="ic"><use href="#i-move"/></svg><span>Move</span></button>
+          </div>
+          <div class="rail-group">
+            <button type="button" class="tool" data-tool="run" title="Run: freehand solid arrow (R)"><svg class="ic"><use href="#i-run"/></svg><span>Run</span></button>
+            <button type="button" class="tool" data-tool="pass" title="Pass: straight dashed arrow (P)"><svg class="ic"><use href="#i-pass"/></svg><span>Pass</span></button>
+            <button type="button" class="tool" data-tool="dribble" title="Dribble: wavy arrow (D)"><svg class="ic"><use href="#i-dribble"/></svg><span>Dribble</span></button>
+            <button type="button" class="tool" data-tool="text" title="Text: tap the pitch to add a label (T)"><svg class="ic"><use href="#i-text"/></svg><span>Text</span></button>
+          </div>
+          <div class="rail-group">
+            <button type="button" class="tool" id="addRectBtn" title="Add a rectangle zone"><svg class="ic"><use href="#i-rect"/></svg><span>Zone</span></button>
+            <button type="button" class="tool" id="addCircleBtn" title="Add a circle zone"><svg class="ic"><use href="#i-circle"/></svg><span>Circle</span></button>
+            <button type="button" class="tool" id="ballBtn" title="Add / remove the ball"><svg class="ic"><use href="#i-ball"/></svg><span>Ball</span></button>
+            <div class="color-wrap">
+              <button type="button" class="tool" id="colorBtn" title="Colour for arrows, zones and text" aria-expanded="false"><span class="color-dot" id="colorDot"></span><span>Colour</span></button>
+              <div class="color-pop" id="colorPop"></div>
             </div>
           </div>
-          <div class="toolbar-spacer"></div>
-          <button class="btn tiny" id="resetPosBtn">Reset Our Positions</button>
+          <div class="rail-group">
+            <button type="button" class="tool" id="undoBtn" title="Undo (Ctrl+Z)"><svg class="ic"><use href="#i-undo"/></svg><span>Undo</span></button>
+            <button type="button" class="tool" id="redoBtn" title="Redo (Ctrl+Shift+Z)"><svg class="ic"><use href="#i-redo"/></svg><span>Redo</span></button>
+            <button type="button" class="tool" id="clearDrawBtn" title="Clear arrows, zones and text on this step"><svg class="ic"><use href="#i-trash"/></svg><span>Clear</span></button>
+          </div>
         </div>
 
-        <div class="toolbar-row">
-          <span class="toolbar-row-label">Draw &amp; Mark</span>
-          <div class="field draw-colors" id="drawColors">
-            <label style="visibility:hidden">Colour</label>
-            <div style="display:flex; gap:6px;">
-              <button type="button" class="swatch active" data-c="accent" title="Attack"></button>
-              <button type="button" class="swatch" data-c="team-b" title="Press / Mark"></button>
-              <button type="button" class="swatch" data-c="danger" title="Danger / Risk"></button>
+        <div class="pitch-col">
+          <div class="pitch-wrap view-only" id="pitchWrap">
+            <svg class="markings" id="markingsPortrait" viewBox="0 0 68 106" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="display:none;">
+              <rect x="1" y="1" width="66" height="104"></rect>
+              <line x1="1" y1="53" x2="67" y2="53"></line>
+              <circle cx="34" cy="53" r="9.15"></circle>
+              <circle class="dot" cx="34" cy="53" r="0.35"></circle>
+              <rect x="13.85" y="1" width="40.3" height="16.5"></rect>
+              <rect x="24.85" y="1" width="18.3" height="5.5"></rect>
+              <circle class="dot" cx="34" cy="12.5" r="0.35"></circle>
+              <path d="M 26.5 17.5 A 9.15 9.15 0 0 0 41.5 17.5"></path>
+              <rect x="13.85" y="88.5" width="40.3" height="16.5"></rect>
+              <rect x="24.85" y="99.5" width="18.3" height="5.5"></rect>
+              <circle class="dot" cx="34" cy="93.5" r="0.35"></circle>
+              <path d="M 26.5 88.5 A 9.15 9.15 0 0 1 41.5 88.5"></path>
+              <path d="M 1 1 A 1.5 1.5 0 0 0 2.5 2.5"></path>
+              <path d="M 67 1 A 1.5 1.5 0 0 1 65.5 2.5"></path>
+              <path d="M 1 105 A 1.5 1.5 0 0 1 2.5 103.5"></path>
+              <path d="M 67 105 A 1.5 1.5 0 0 0 65.5 103.5"></path>
+            </svg>
+
+            <svg class="markings" id="markingsLandscape" viewBox="0 0 106 68" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+              <rect x="1" y="1" width="104" height="66"></rect>
+              <line x1="53" y1="1" x2="53" y2="67"></line>
+              <circle cx="53" cy="34" r="9.15"></circle>
+              <circle class="dot" cx="53" cy="34" r="0.35"></circle>
+              <rect x="1" y="13.85" width="16.5" height="40.3"></rect>
+              <rect x="1" y="24.85" width="5.5" height="18.3"></rect>
+              <circle class="dot" cx="12.5" cy="34" r="0.35"></circle>
+              <path d="M 17.5 26.5 A 9.15 9.15 0 0 1 17.5 41.5"></path>
+              <rect x="88.5" y="13.85" width="16.5" height="40.3"></rect>
+              <rect x="99.5" y="24.85" width="5.5" height="18.3"></rect>
+              <circle class="dot" cx="93.5" cy="34" r="0.35"></circle>
+              <path d="M 88.5 26.5 A 9.15 9.15 0 0 0 88.5 41.5"></path>
+              <path d="M 1 1 A 1.5 1.5 0 0 1 2.5 2.5"></path>
+              <path d="M 1 67 A 1.5 1.5 0 0 0 2.5 65.5"></path>
+              <path d="M 105 1 A 1.5 1.5 0 0 0 103.5 2.5"></path>
+              <path d="M 105 67 A 1.5 1.5 0 0 1 103.5 65.5"></path>
+            </svg>
+
+            <div class="zones-layer" id="zonesLayer"></div>
+
+            <svg class="drawings-svg" viewBox="0 0 106 68" preserveAspectRatio="xMidYMid meet" id="drawSvg" aria-hidden="true">
+              <g id="drawGroup"></g>
+            </svg>
+
+            <div class="labels-layer" id="labelsLayer"></div>
+            <div class="opp-layer" id="oppLayer"></div>
+            <div class="tokens-layer" id="tokensLayer"></div>
+          </div>
+
+          <div class="steps-bar no-print" id="stepsBar" style="display:none;">
+            <div class="steps-empty" id="stepsEmpty">
+              <button class="btn primary" id="stepAddFirstBtn" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add step</button>
+              <span>Build the move step by step: add a step, move players, repeat. Then play it or export a video.</span>
+            </div>
+            <div class="steps-main" id="stepsMain" style="display:none;">
+              <div class="steps-row">
+                <button class="play-btn" id="stepPlayBtn" type="button" aria-label="Play"><svg class="ic"><use href="#i-play"/></svg></button>
+                <div class="timeline">
+                  <button class="icon-btn" id="stepPrevBtn" type="button" title="Previous step" aria-label="Previous step"><svg class="ic"><use href="#i-left"/></svg></button>
+                  <div class="step-pills" id="stepPills"></div>
+                  <button class="step-pill add" id="stepAddBtn" type="button" title="Add a step after this one" aria-label="Add step"><svg class="ic"><use href="#i-plus"/></svg></button>
+                  <button class="icon-btn" id="stepNextBtn" type="button" title="Next step" aria-label="Next step"><svg class="ic"><use href="#i-right"/></svg></button>
+                </div>
+                <select id="stepSpeedSel" title="Playback speed" aria-label="Playback speed">
+                  <option value="slow">Slow</option>
+                  <option value="normal" selected>Normal</option>
+                  <option value="fast">Fast</option>
+                </select>
+                <div class="toolbar-spacer"></div>
+                <button class="btn danger-outline" id="stepDelBtn" type="button">Delete step</button>
+                <button class="btn" id="exportVideoBtn" type="button"><svg class="ic"><use href="#i-video"/></svg><span id="exportVideoLabel">Export video</span></button>
+              </div>
+              <input class="step-note-input" id="stepNoteInput" type="text" maxlength="140" placeholder="Note for this step (shown in the video), e.g. LB overlaps, winger cuts inside">
+              <div class="step-note-view" id="stepNoteView" style="display:none;"></div>
             </div>
           </div>
-          <button class="btn tiny" id="undoDrawBtn" title="Undo last line (Ctrl+Z)">↶ Undo Line</button>
-          <button class="btn tiny" id="clearDrawBtn">Clear Lines</button>
-          <div class="field">
-            <label>Zone Colour</label>
-            <div class="swatch-row" id="zoneColorSwatches"></div>
-          </div>
-          <button class="btn tiny" id="addRectBtn">+ Rectangle</button>
-          <button class="btn tiny" id="addCircleBtn">+ Circle</button>
-          <button class="btn tiny" id="clearZonesBtn">Clear Zones</button>
-          <button class="btn tiny" id="ballBtn">⚽ Add Ball</button>
-        </div>
-
-        <div class="toolbar-row">
-          <span class="toolbar-row-label">Opponent</span>
-          <div class="toggle-row">
-            <input type="checkbox" id="oppToggle">
-            <label for="oppToggle">Show Opponent</label>
-          </div>
-          <div class="field" id="oppFormationField" style="display:none;">
-            <label for="oppFormationSel">Opponent Formation</label>
-            <select id="oppFormationSel"></select>
-          </div>
-          <button class="btn tiny" id="resetOppPosBtn" style="display:none;">Reset Opponent</button>
-          <div class="toolbar-spacer"></div>
-          <div class="field">
-            <label>Home Colour</label>
-            <div class="swatch-row" id="teamAColorSwatches"></div>
-          </div>
-          <div class="field" id="teamBColorField" style="display:none;">
-            <label>Away Colour</label>
-            <div class="swatch-row" id="teamBColorSwatches"></div>
-          </div>
+          <div class="pitch-hint no-print" id="pitchHint">Drag players to move them. Pick Run, Pass or Dribble to draw arrows, Text to label the pitch. Undo with Ctrl+Z.</div>
         </div>
       </div>
-
-      <div class="pitch-wrap view-only" id="pitchWrap">
-        <svg class="markings" id="markingsPortrait" viewBox="0 0 68 106" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="display:none;">
-          <rect x="1" y="1" width="66" height="104"></rect>
-          <line x1="1" y1="53" x2="67" y2="53"></line>
-          <circle cx="34" cy="53" r="9.15"></circle>
-          <circle class="dot" cx="34" cy="53" r="0.35"></circle>
-          <rect x="13.85" y="1" width="40.3" height="16.5"></rect>
-          <rect x="24.85" y="1" width="18.3" height="5.5"></rect>
-          <circle class="dot" cx="34" cy="12.5" r="0.35"></circle>
-          <path d="M 26.5 17.5 A 9.15 9.15 0 0 0 41.5 17.5"></path>
-          <rect x="13.85" y="88.5" width="40.3" height="16.5"></rect>
-          <rect x="24.85" y="99.5" width="18.3" height="5.5"></rect>
-          <circle class="dot" cx="34" cy="93.5" r="0.35"></circle>
-          <path d="M 26.5 88.5 A 9.15 9.15 0 0 1 41.5 88.5"></path>
-          <path d="M 1 1 A 1.5 1.5 0 0 0 2.5 2.5"></path>
-          <path d="M 67 1 A 1.5 1.5 0 0 1 65.5 2.5"></path>
-          <path d="M 1 105 A 1.5 1.5 0 0 1 2.5 103.5"></path>
-          <path d="M 67 105 A 1.5 1.5 0 0 0 65.5 103.5"></path>
-        </svg>
-
-        <svg class="markings" id="markingsLandscape" viewBox="0 0 106 68" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-          <rect x="1" y="1" width="104" height="66"></rect>
-          <line x1="53" y1="1" x2="53" y2="67"></line>
-          <circle cx="53" cy="34" r="9.15"></circle>
-          <circle class="dot" cx="53" cy="34" r="0.35"></circle>
-          <rect x="1" y="13.85" width="16.5" height="40.3"></rect>
-          <rect x="1" y="24.85" width="5.5" height="18.3"></rect>
-          <circle class="dot" cx="12.5" cy="34" r="0.35"></circle>
-          <path d="M 17.5 26.5 A 9.15 9.15 0 0 1 17.5 41.5"></path>
-          <rect x="88.5" y="13.85" width="16.5" height="40.3"></rect>
-          <rect x="99.5" y="24.85" width="5.5" height="18.3"></rect>
-          <circle class="dot" cx="93.5" cy="34" r="0.35"></circle>
-          <path d="M 88.5 26.5 A 9.15 9.15 0 0 0 88.5 41.5"></path>
-          <path d="M 1 1 A 1.5 1.5 0 0 1 2.5 2.5"></path>
-          <path d="M 1 67 A 1.5 1.5 0 0 0 2.5 65.5"></path>
-          <path d="M 105 1 A 1.5 1.5 0 0 0 103.5 2.5"></path>
-          <path d="M 105 67 A 1.5 1.5 0 0 1 103.5 65.5"></path>
-        </svg>
-
-        <div class="zones-layer" id="zonesLayer"></div>
-
-        <svg class="drawings-svg" viewBox="0 0 106 68" preserveAspectRatio="xMidYMid meet" id="drawSvg" aria-hidden="true">
-          <g id="drawGroup"></g>
-        </svg>
-
-        <div class="opp-layer" id="oppLayer"></div>
-        <div class="tokens-layer" id="tokensLayer"></div>
-      </div>
-      <div class="steps-bar no-print" id="stepsBar" style="display:none;">
-        <div class="steps-empty" id="stepsEmpty">
-          <button class="btn tiny primary" id="stepAddFirstBtn" type="button">+ Add Step</button>
-          <span>Turn this board into a step-by-step plan: add a step, move players, repeat — then press Play or export a video.</span>
-        </div>
-        <div id="stepsMain" style="display:none;">
-          <div class="steps-row">
-            <button class="btn tiny" id="stepPrevBtn" type="button" title="Previous step">◀</button>
-            <div class="step-pills" id="stepPills"></div>
-            <button class="btn tiny" id="stepNextBtn" type="button" title="Next step">▶</button>
-            <button class="btn tiny primary" id="stepPlayBtn" type="button">▶ Play</button>
-            <select id="stepSpeedSel" title="Playback speed">
-              <option value="slow">Slow</option>
-              <option value="normal" selected>Normal</option>
-              <option value="fast">Fast</option>
-            </select>
-            <span id="stepsEdit" style="display:contents;">
-              <button class="btn tiny" id="stepAddBtn" type="button">+ Step</button>
-              <button class="btn tiny danger-outline" id="stepDelBtn" type="button">Delete Step</button>
-            </span>
-            <div class="toolbar-spacer"></div>
-            <button class="btn tiny" id="exportVideoBtn" type="button">🎬 Export Video</button>
-          </div>
-          <input class="step-note-input" id="stepNoteInput" type="text" maxlength="140" placeholder="Note for this step (shown in the video), e.g. LB overlaps, winger cuts inside">
-          <div class="step-note-view" id="stepNoteView" style="display:none;"></div>
-        </div>
-      </div>
-      <div class="pitch-hint no-print">Drag players to position them. Switch to "Draw" to sketch tactic arrows, or add a zone to mark an area.</div>
     </section>
 
     <aside class="sidebar">
@@ -1137,6 +1329,7 @@
     return orientation === "landscape" ? {x:100-p.x, y:100-p.y} : {x:p.x, y:100-p.y};
   }
 
+  var ANNOT_COLORS = ["#f4f6ef","#e2a63b","#5b8ac0","#d1495b","#4caf6e","#9b6bce","#e0793c","#1b1f1c"];
   var PALETTE = ["#e2a63b","#5b8ac0","#d1495b","#4caf6e","#9b6bce","#e0793c","#4fb8c4","#d16b9e"];
 
   function clamp(v,min,max){ return Math.max(min,Math.min(max,v)); }
@@ -1219,8 +1412,11 @@
     tokenColorB: PALETTE[1],
     notes:"",
     drawings:[],
+    labels:[],
+    selectedLabelId:null,
     mode:"move",
-    drawColor:"accent",
+    drawType:"run",
+    drawColor:"#e2a63b",
     pendingSubId:null,
     squad: [],
     lineupFormation:"442",
@@ -1251,17 +1447,22 @@
     benchCount: document.getElementById("benchCount"),
     addBenchBtn: document.getElementById("addBenchBtn"),
     notes: document.getElementById("notes"),
-    modeMoveBtn: document.getElementById("modeMoveBtn"),
-    modeDrawBtn: document.getElementById("modeDrawBtn"),
-    drawColors: document.getElementById("drawColors"),
     clearDrawBtn: document.getElementById("clearDrawBtn"),
-    undoDrawBtn: document.getElementById("undoDrawBtn"),
+    undoBtn: document.getElementById("undoBtn"),
+    redoBtn: document.getElementById("redoBtn"),
+    labelsLayer: document.getElementById("labelsLayer"),
+    setupWrap: document.getElementById("setupWrap"),
+    setupBtn: document.getElementById("setupBtn"),
+    setupBackdrop: document.getElementById("setupBackdrop"),
+    setupCloseBtn: document.getElementById("setupCloseBtn"),
+    setupFormationLabel: document.getElementById("setupFormationLabel"),
+    colorBtn: document.getElementById("colorBtn"),
+    colorPop: document.getElementById("colorPop"),
+    colorDot: document.getElementById("colorDot"),
     resetPosBtn: document.getElementById("resetPosBtn"),
     resetOppPosBtn: document.getElementById("resetOppPosBtn"),
-    zoneColorSwatches: document.getElementById("zoneColorSwatches"),
     addRectBtn: document.getElementById("addRectBtn"),
     addCircleBtn: document.getElementById("addCircleBtn"),
-    clearZonesBtn: document.getElementById("clearZonesBtn"),
     ballBtn: document.getElementById("ballBtn"),
     teamAColorSwatches: document.getElementById("teamAColorSwatches"),
     teamBColorSwatches: document.getElementById("teamBColorSwatches"),
@@ -1340,6 +1541,8 @@
   // ---------- top-level tabs ----------
   var TAB_PANELS = { board: els.tabBoard, squad: els.tabSquad, lineup: els.tabLineup };
   function switchTab(tab){
+    document.body.classList.toggle("on-board", tab === "board");
+    closePopovers();
     Object.keys(TAB_PANELS).forEach(function(k){ TAB_PANELS[k].style.display = (k === tab) ? "" : "none"; });
     Array.prototype.forEach.call(els.topTabs.querySelectorAll(".top-tab"), function(btn){
       btn.classList.toggle("active", btn.dataset.tab === tab);
@@ -1394,7 +1597,7 @@
     });
   }
   function refreshColorSwatches(){
-    buildPaletteSwatches(els.zoneColorSwatches, function(){ return state.zoneColor; }, function(hex){ state.zoneColor = hex; markDirty(); });
+    renderColorPop();
     buildPaletteSwatches(els.teamAColorSwatches, function(){ return state.tokenColorA; }, function(hex){
       state.tokenColorA = hex;
       document.documentElement.style.setProperty("--token-a", hex);
@@ -1430,6 +1633,7 @@
     els.markingsLandscape.style.display = landscape ? "block" : "none";
     var dims = pitchDims(state.orientation);
     els.pitchWrap.style.aspectRatio = dims.w + " / " + dims.h;
+    els.pitchWrap.classList.toggle("portrait", !landscape);
     els.drawSvg.setAttribute("viewBox", "0 0 " + dims.w + " " + dims.h);
     els.orientLandscapeBtn.classList.toggle("active", landscape);
     els.orientPortraitBtn.classList.toggle("active", !landscape);
@@ -1490,6 +1694,7 @@
   var tokenEls = {};
   function renderTokens(){
     markDirty();
+    if(els.setupFormationLabel && FORMATIONS[state.formation]) els.setupFormationLabel.textContent = FORMATIONS[state.formation].label;
     var seen = {};
     state.players.forEach(function(p){
       seen[p.id] = true;
@@ -1546,7 +1751,7 @@
   }
   function renderBall(){
     markDirty();
-    els.ballBtn.textContent = state.ball ? "⚽ Remove Ball" : "⚽ Add Ball";
+    els.ballBtn.setAttribute("aria-pressed", state.ball ? "true" : "false");
     if(!state.ball){
       if(ballEl){ ballEl.remove(); ballEl = null; }
       return;
@@ -1701,6 +1906,7 @@
         localGestureActive = false;
         if(!moved && state.selectedZoneId !== z.id){
           state.selectedZoneId = z.id;
+          if(state.selectedLabelId !== null){ state.selectedLabelId = null; renderLabels(); }
           renderZones();
         }
       }
@@ -1727,16 +1933,14 @@
     state.selectedZoneId = z.id;
     renderZones();
   });
-  els.clearZonesBtn.addEventListener("click", function(){
-    state.zones = [];
-    state.selectedZoneId = null;
-    renderZones();
-  });
-
   els.pitchWrap.addEventListener("pointerdown", function(e){
     if(!e.target.closest(".zone") && state.selectedZoneId !== null){
       state.selectedZoneId = null;
       renderZones();
+    }
+    if(!e.target.closest(".pitch-label") && state.selectedLabelId !== null){
+      state.selectedLabelId = null;
+      renderLabels();
     }
   });
 
@@ -2171,11 +2375,14 @@
     showToast("Positions reset");
   });
 
+  function syncOppUI(){
+    els.oppFormationField.style.display = state.showOpponent ? "flex" : "none";
+    els.resetOppPosBtn.style.display = state.showOpponent ? "" : "none";
+    els.teamBColorField.style.display = state.showOpponent ? "flex" : "none";
+  }
   els.oppToggle.addEventListener("change", function(){
     state.showOpponent = els.oppToggle.checked;
-    els.oppFormationField.style.display = state.showOpponent ? "flex" : "none";
-    els.resetOppPosBtn.style.display = state.showOpponent ? "inline-block" : "none";
-    els.teamBColorField.style.display = state.showOpponent ? "flex" : "none";
+    syncOppUI();
     renderOpponent();
   });
   els.oppFormationSel.addEventListener("change", function(){
@@ -2196,80 +2403,155 @@
   els.orientLandscapeBtn.addEventListener("click", function(){ setOrientation("landscape"); });
   els.orientPortraitBtn.addEventListener("click", function(){ setOrientation("portrait"); });
 
-  // ---------- mode + drawing ----------
+  // ---------- tools: move / draw (run, pass, dribble) / text ----------
   function setMode(m){
     state.mode = m;
-    els.modeMoveBtn.classList.toggle("active", m === "move");
-    els.modeDrawBtn.classList.toggle("active", m === "draw");
-    els.drawColors.classList.toggle("show", m === "draw");
-    els.tokensLayer.classList.toggle("mode-draw", m === "draw");
-    els.oppLayer.classList.toggle("mode-draw", m === "draw");
-    els.zonesLayer.classList.toggle("mode-draw", m === "draw");
-    els.drawSvg.classList.toggle("mode-draw", m === "draw");
-    if(m === "draw" && state.selectedZoneId !== null){
-      state.selectedZoneId = null;
-      renderZones();
-    }
-  }
-  els.modeMoveBtn.addEventListener("click", function(){ setMode("move"); });
-  els.modeDrawBtn.addEventListener("click", function(){ setMode("draw"); });
-
-  Array.prototype.forEach.call(els.drawColors.querySelectorAll(".swatch"), function(sw){
-    sw.addEventListener("click", function(){
-      state.drawColor = sw.dataset.c;
-      Array.prototype.forEach.call(els.drawColors.querySelectorAll(".swatch"), function(s2){ s2.classList.remove("active"); });
-      sw.classList.add("active");
+    var activeTool = m === "draw" ? state.drawType : m;
+    Array.prototype.forEach.call(document.querySelectorAll(".tool[data-tool]"), function(b){
+      b.classList.toggle("active", b.dataset.tool === activeTool);
     });
+    var off = m !== "move";
+    els.tokensLayer.classList.toggle("mode-draw", off);
+    els.oppLayer.classList.toggle("mode-draw", off);
+    els.zonesLayer.classList.toggle("mode-draw", off);
+    els.labelsLayer.classList.toggle("mode-draw", off);
+    els.drawSvg.classList.toggle("mode-draw", m === "draw");
+    els.drawSvg.classList.toggle("mode-text", m === "text");
+    if(off && state.selectedZoneId !== null){ state.selectedZoneId = null; renderZones(); }
+    if(off && state.selectedLabelId !== null){ state.selectedLabelId = null; renderLabels(); }
+  }
+  function setTool(t){
+    if(t === "run" || t === "pass" || t === "dribble"){ state.drawType = t; setMode("draw"); }
+    else setMode(t);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".tool[data-tool]"), function(b){
+    b.addEventListener("click", function(){ setTool(b.dataset.tool); });
   });
 
-  var COLOR_VAR = { accent:"var(--accent)", "team-b":"var(--team-b)", danger:"var(--danger)" };
+  // Arrows, zones and text share one colour. Old drawings stored a key
+  // ("accent" / "team-b" / "danger"); new ones store the hex directly.
+  function lineColor(c){
+    if(c === "accent" || !c) return cssVar("--accent", "#e2a63b");
+    if(c === "team-b") return cssVar("--team-b", "#5b8ac0");
+    if(c === "danger") return cssVar("--danger", "#d1495b");
+    return c;
+  }
+  function renderColorPop(){
+    els.colorDot.style.background = state.drawColor;
+    els.colorPop.innerHTML = "";
+    ANNOT_COLORS.forEach(function(hex){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "swatch" + (state.drawColor === hex ? " active" : "");
+      b.style.background = hex;
+      b.setAttribute("aria-label", "Colour " + hex);
+      b.addEventListener("click", function(){
+        state.drawColor = hex;
+        state.zoneColor = hex;
+        // Recolour whatever is selected, like a design tool would.
+        var z = state.selectedZoneId && state.zones.find(function(x){ return x.id === state.selectedZoneId; });
+        if(z){ z.color = hex; renderZones(); }
+        var l = state.selectedLabelId && state.labels.find(function(x){ return x.id === state.selectedLabelId; });
+        if(l){ l.color = hex; renderLabels(); }
+        renderColorPop();
+        els.colorPop.classList.remove("show");
+        els.colorBtn.setAttribute("aria-expanded", "false");
+        markDirty();
+      });
+      els.colorPop.appendChild(b);
+    });
+  }
+  els.colorBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    var show = !els.colorPop.classList.contains("show");
+    closePopovers();
+    els.colorPop.classList.toggle("show", show);
+    els.colorBtn.setAttribute("aria-expanded", show ? "true" : "false");
+  });
+
   var MIN_SEG_DIST = 0.8;
   var ARROW_SIZE = 2.0;
+
+  // Geometry shared by the on-screen SVG and the video renderer.
+  // run = freehand solid, pass = straight dashed, dribble = freehand wavy.
+  function wavyLine(pts){
+    var dense = [{ x:pts[0].x, y:pts[0].y, s:0 }], total = 0, i, k;
+    for(i = 1; i < pts.length; i++){
+      var ax = pts[i-1].x, ay = pts[i-1].y, bx = pts[i].x, by = pts[i].y;
+      var len = Math.sqrt((bx-ax)*(bx-ax) + (by-ay)*(by-ay));
+      var n = Math.max(1, Math.ceil(len / 0.3));
+      for(k = 1; k <= n; k++) dense.push({ x:ax + (bx-ax)*k/n, y:ay + (by-ay)*k/n, s:total + len*k/n });
+      total += len;
+    }
+    var AMP = 0.6, WAVE = 2.4;
+    return dense.map(function(pt, j){
+      var a = dense[Math.max(0, j-2)], b = dense[Math.min(dense.length-1, j+2)];
+      var tx = b.x - a.x, ty = b.y - a.y, tl = Math.sqrt(tx*tx + ty*ty) || 1;
+      var taper = Math.min(1, pt.s / 1.2, (total - pt.s) / 1.6);
+      var off = AMP * Math.sin(pt.s / WAVE * Math.PI * 2) * Math.max(0, taper);
+      return { x: pt.x - ty / tl * off, y: pt.y + tx / tl * off };
+    });
+  }
+  function strokeGeometry(d){
+    var pts = d.points || [];
+    if(pts.length < 2) return null;
+    var type = d.type || "run";
+    if(type === "pass") pts = [pts[0], pts[pts.length-1]];
+    var last = pts[pts.length-1];
+    var prev = pts[Math.max(0, pts.length-4)];
+    var ang = Math.atan2(last.y - prev.y, last.x - prev.x);
+    // Stop the line at the arrowhead's base so the stroke doesn't
+    // overlap the head (which caused a thick, blobby tip).
+    var base = { x:last.x - ARROW_SIZE*0.9*Math.cos(ang), y:last.y - ARROW_SIZE*0.9*Math.sin(ang) };
+    var line = pts.slice(0,-1).concat([base]);
+    if(type === "dribble") line = wavyLine(line);
+    return {
+      line: line,
+      dashed: type === "pass",
+      head: [last,
+        { x:last.x - ARROW_SIZE*Math.cos(ang - 0.42), y:last.y - ARROW_SIZE*Math.sin(ang - 0.42) },
+        { x:last.x - ARROW_SIZE*Math.cos(ang + 0.42), y:last.y - ARROW_SIZE*Math.sin(ang + 0.42) }]
+    };
+  }
 
   function renderDrawings(){
     markDirty();
     els.drawGroup.innerHTML = "";
     state.drawings.forEach(function(d){
-      if(d.points.length < 2) return;
-      var last = d.points[d.points.length-1];
-      var prevIdx = Math.max(0, d.points.length-4);
-      var prev = d.points[prevIdx];
-      var ang = Math.atan2(last.y - prev.y, last.x - prev.x);
-
-      // Stop the line at the arrowhead's base so the stroke doesn't
-      // overlap the head (which caused a thick, blobby tip).
-      var baseX = last.x - ARROW_SIZE*0.9*Math.cos(ang);
-      var baseY = last.y - ARROW_SIZE*0.9*Math.sin(ang);
-      var linePts = d.points.slice(0,-1).concat([{x:baseX,y:baseY}]);
-      var pts = linePts.map(function(pt){ return pt.x + "," + pt.y; }).join(" ");
+      var g = strokeGeometry(d);
+      if(!g) return;
+      var col = lineColor(d.color);
       var poly = document.createElementNS("http://www.w3.org/2000/svg","polyline");
-      poly.setAttribute("points", pts);
+      poly.setAttribute("points", g.line.map(function(pt){ return pt.x + "," + pt.y; }).join(" "));
       poly.setAttribute("class","stroke");
       poly.setAttribute("fill","none");
-      poly.setAttribute("stroke", COLOR_VAR[d.color] || COLOR_VAR.accent);
+      poly.setAttribute("stroke", col);
+      poly.setAttribute("stroke-width", ".6");
+      poly.setAttribute("stroke-linecap", "round");
+      poly.setAttribute("stroke-linejoin", "round");
+      if(g.dashed) poly.setAttribute("stroke-dasharray", "1.4 1.1");
       els.drawGroup.appendChild(poly);
-
-      var p1x = last.x - ARROW_SIZE*Math.cos(ang - 0.42), p1y = last.y - ARROW_SIZE*Math.sin(ang - 0.42);
-      var p2x = last.x - ARROW_SIZE*Math.cos(ang + 0.42), p2y = last.y - ARROW_SIZE*Math.sin(ang + 0.42);
       var head = document.createElementNS("http://www.w3.org/2000/svg","polygon");
-      head.setAttribute("points", last.x+","+last.y+" "+p1x+","+p1y+" "+p2x+","+p2y);
-      head.setAttribute("fill", COLOR_VAR[d.color] || COLOR_VAR.accent);
+      head.setAttribute("points", g.head.map(function(pt){ return pt.x + "," + pt.y; }).join(" "));
+      head.setAttribute("fill", col);
       els.drawGroup.appendChild(head);
     });
   }
 
   els.drawSvg.addEventListener("pointerdown", function(e){
-    if(!isAdmin || state.mode !== "draw") return;
+    if(!isAdmin || playing) return;
+    if(state.mode === "text"){ e.preventDefault(); e.stopPropagation(); addLabelAt(e); return; }
+    if(state.mode !== "draw") return;
     e.preventDefault();
     els.drawSvg.setPointerCapture(e.pointerId);
     localGestureActive = true;
     var p0 = pointToPitchUnits(e, els.pitchWrap);
-    var current = { color: state.drawColor, points:[p0] };
+    var current = { color: state.drawColor, type: state.drawType, points:[p0] };
     state.drawings.push(current);
-    renderDrawings();
     var last = p0;
     function onMove(ev){
       var p = pointToPitchUnits(ev, els.pitchWrap);
+      if(current.type === "pass"){ current.points = [p0, p]; renderDrawings(); return; }
       var dx = p.x-last.x, dy = p.y-last.y;
       if(Math.sqrt(dx*dx+dy*dy) > MIN_SEG_DIST){
         current.points.push(p);
@@ -2281,31 +2563,260 @@
       els.drawSvg.releasePointerCapture(ev.pointerId);
       els.drawSvg.removeEventListener("pointermove", onMove);
       els.drawSvg.removeEventListener("pointerup", onUp);
+      els.drawSvg.removeEventListener("pointercancel", onUp);
+      // A tap (or a tiny scribble) isn't an arrow — drop it.
+      var a = current.points[0], b = current.points[current.points.length-1];
+      if(current.points.length < 2 || Math.sqrt((b.x-a.x)*(b.x-a.x) + (b.y-a.y)*(b.y-a.y)) < 1.5){
+        state.drawings = state.drawings.filter(function(d){ return d !== current; });
+        renderDrawings();
+      }
       localGestureActive = false;
     }
     els.drawSvg.addEventListener("pointermove", onMove);
     els.drawSvg.addEventListener("pointerup", onUp);
+    els.drawSvg.addEventListener("pointercancel", onUp);
   });
 
-  function undoLastLine(){
-    if(!isAdmin || localGestureActive) return;
-    if(state.drawings.length === 0){ showToast("No lines to undo"); return; }
-    state.drawings.pop();
-    renderDrawings();
+  // ---------- text labels on the pitch ----------
+  var editingLabelId = null;
+  function renderLabels(){
+    markDirty();
+    // A label whose text was never typed (editor closed by a re-render) is dropped.
+    state.labels = state.labels.filter(function(l){ return l.text || l.id === editingLabelId; });
+    els.labelsLayer.innerHTML = "";
+    state.labels.forEach(function(l){ els.labelsLayer.appendChild(buildLabelEl(l)); });
   }
-  els.undoDrawBtn.addEventListener("click", undoLastLine);
+  function removeLabel(id){
+    state.labels = state.labels.filter(function(x){ return x.id !== id; });
+    if(state.selectedLabelId === id) state.selectedLabelId = null;
+    renderLabels();
+  }
+  function buildLabelEl(l){
+    var el = document.createElement("div");
+    el.className = "pitch-label" + (state.selectedLabelId === l.id ? " selected" : "");
+    el.dataset.id = l.id;
+    el.style.left = l.x + "%";
+    el.style.top = l.y + "%";
+    el.style.setProperty("--lc", lineColor(l.color));
+    var span = document.createElement("span");
+    span.textContent = l.text;
+    el.appendChild(span);
+    if(isAdmin && state.selectedLabelId === l.id){
+      var rm = document.createElement("div");
+      rm.className = "label-remove no-print";
+      rm.textContent = "×";
+      rm.title = "Delete label";
+      rm.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+      rm.addEventListener("click", function(e){ e.stopPropagation(); removeLabel(l.id); });
+      el.appendChild(rm);
+    }
+    el.addEventListener("pointerdown", function(e){
+      if(!isAdmin || state.mode !== "move" || playing) return;
+      if(e.target.closest(".label-remove") || e.target.tagName === "INPUT") return;
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      localGestureActive = true;
+      var start = pointToPercent(e, els.pitchWrap);
+      var offX = start.x - l.x, offY = start.y - l.y, moved = false;
+      function onMove(ev){
+        var p = pointToPercent(ev, els.pitchWrap);
+        if(Math.abs(p.x - start.x) + Math.abs(p.y - start.y) > 0.6) moved = true;
+        if(!moved) return;
+        l.x = clamp(p.x - offX, 2, 98);
+        l.y = clamp(p.y - offY, 2, 98);
+        el.style.left = l.x + "%";
+        el.style.top = l.y + "%";
+        markDirty();
+      }
+      function onUp(ev){
+        el.releasePointerCapture(ev.pointerId);
+        el.removeEventListener("pointermove", onMove);
+        el.removeEventListener("pointerup", onUp);
+        localGestureActive = false;
+        if(moved) return;
+        if(state.selectedLabelId === l.id){ editLabel(l); return; }
+        state.selectedLabelId = l.id;
+        if(state.selectedZoneId !== null){ state.selectedZoneId = null; renderZones(); }
+        renderLabels();
+      }
+      el.addEventListener("pointermove", onMove);
+      el.addEventListener("pointerup", onUp);
+    });
+    return el;
+  }
+  function editLabel(l){
+    var el = els.labelsLayer.querySelector('[data-id="' + l.id + '"]');
+    if(!el) return;
+    el.innerHTML = "";
+    var inp = document.createElement("input");
+    inp.type = "text";
+    inp.maxLength = 40;
+    inp.value = l.text;
+    inp.placeholder = "Label";
+    inp.size = Math.max(5, l.text.length + 1);
+    inp.addEventListener("input", function(){ inp.size = Math.max(5, inp.value.length + 1); });
+    inp.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+    el.appendChild(inp);
+    editingLabelId = l.id;
+    var done = false;
+    function finish(save){
+      if(done) return;
+      done = true;
+      editingLabelId = null;
+      var t = inp.value.trim();
+      if(save && t) l.text = t;
+      if(!l.text){ removeLabel(l.id); }
+      else { state.selectedLabelId = null; renderLabels(); }
+      setTimeout(histCommit, 0);
+    }
+    inp.addEventListener("keydown", function(e){
+      if(e.key === "Enter"){ e.preventDefault(); finish(true); }
+      else if(e.key === "Escape"){ e.preventDefault(); finish(false); }
+    });
+    inp.addEventListener("blur", function(){ finish(true); });
+    setTimeout(function(){ inp.focus(); inp.select(); }, 0);
+  }
+  function addLabelAt(e){
+    var p = pointToPercent(e, els.pitchWrap);
+    var l = { id:uid(), x:clamp(p.x,4,96), y:clamp(p.y,4,96), text:"", color:state.drawColor };
+    state.labels.push(l);
+    state.selectedLabelId = l.id;
+    editingLabelId = l.id;
+    setTool("move");
+    renderLabels();
+    editLabel(l);
+  }
+
+  // ---------- clear annotations (undo brings them back) ----------
+  els.clearDrawBtn.addEventListener("click", function(){
+    if(!state.drawings.length && !state.zones.length && !state.labels.length){ showToast("Nothing to clear"); return; }
+    state.drawings = [];
+    state.zones = [];
+    state.labels = [];
+    state.selectedZoneId = null;
+    state.selectedLabelId = null;
+    renderDrawings(); renderZones(); renderLabels();
+    showToast("Cleared arrows, zones and text. Undo brings them back.");
+  });
+
+  // ---------- undo / redo (whole board, this device only) ----------
+  // After every pointer gesture, click or change, compare the board with
+  // the last recorded version; if it moved on, the old one goes on the
+  // undo stack. Updates arriving from other admins just reset the baseline.
+  var undoStack = [], redoStack = [], histLast = null, HIST_MAX = 80;
+  function boardSerial(){
+    captureStep();
+    return JSON.stringify({
+      players:state.players, oppPlayers:state.oppPlayers, ball:state.ball,
+      zones:state.zones, drawings:state.drawings, labels:state.labels,
+      steps:state.steps, stepIndex:state.stepIndex,
+      formation:state.formation, orientation:state.orientation,
+      showOpponent:state.showOpponent, oppFormation:state.oppFormation, bench:state.bench
+    });
+  }
+  function renderHistButtons(){
+    els.undoBtn.disabled = !undoStack.length;
+    els.redoBtn.disabled = !redoStack.length;
+  }
+  function histCommit(){
+    if(!isAdmin || playing || exporting || localGestureActive || editingLabelId !== null) return;
+    var cur = boardSerial();
+    if(histLast === null || cur === histLast){ histLast = cur; return; }
+    undoStack.push(histLast);
+    if(undoStack.length > HIST_MAX) undoStack.shift();
+    redoStack = [];
+    histLast = cur;
+    renderHistButtons();
+  }
+  function histSync(){ histLast = boardSerial(); renderHistButtons(); }
+  function scheduleHistCommit(){ setTimeout(histCommit, 0); }
+  document.addEventListener("pointerup", scheduleHistCommit, true);
+  document.addEventListener("click", scheduleHistCommit, true);
+  document.addEventListener("change", scheduleHistCommit, true);
+
+  function applyBoard(b){
+    state.players = b.players; state.oppPlayers = b.oppPlayers; state.ball = b.ball || null;
+    state.zones = b.zones || []; state.drawings = b.drawings || []; state.labels = b.labels || [];
+    state.steps = b.steps || []; state.stepIndex = b.stepIndex || 0;
+    state.formation = b.formation; state.orientation = b.orientation;
+    state.showOpponent = !!b.showOpponent; state.oppFormation = b.oppFormation; state.bench = b.bench || [];
+    state.selectedZoneId = null; state.selectedLabelId = null;
+    els.formationSel.value = state.formation;
+    els.oppFormationSel.value = state.oppFormation;
+    els.oppToggle.checked = state.showOpponent;
+    syncOppUI();
+    syncOrientationVisuals();
+    renderTokens(); renderOpponent(); renderBall(); renderZones(); renderDrawings(); renderLabels();
+    renderStarterList(); renderBenchList(); renderStepsBar();
+    markDirty();
+  }
+  function undo(){
+    if(!isAdmin || playing || exporting || localGestureActive) return;
+    histCommit();
+    if(!undoStack.length){ showToast("Nothing to undo"); return; }
+    redoStack.push(histLast);
+    histLast = undoStack.pop();
+    applyBoard(JSON.parse(histLast));
+    renderHistButtons();
+  }
+  function redo(){
+    if(!isAdmin || playing || exporting || localGestureActive || !redoStack.length) return;
+    undoStack.push(histLast);
+    histLast = redoStack.pop();
+    applyBoard(JSON.parse(histLast));
+    renderHistButtons();
+  }
+  els.undoBtn.addEventListener("click", undo);
+  els.redoBtn.addEventListener("click", redo);
+
+  function deleteSelection(){
+    if(state.selectedLabelId !== null){ removeLabel(state.selectedLabelId); scheduleHistCommit(); return true; }
+    if(state.selectedZoneId !== null){
+      var id = state.selectedZoneId;
+      state.zones = state.zones.filter(function(x){ return x.id !== id; });
+      state.selectedZoneId = null;
+      renderZones(); scheduleHistCommit();
+      return true;
+    }
+    return false;
+  }
+
   document.addEventListener("keydown", function(e){
-    if(!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== "z") return;
     var t = e.target, tag = t && t.tagName;
     if(tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
-    if(!document.querySelector('.top-tab.active[data-tab="board"]')) return;
-    e.preventDefault();
-    undoLastLine();
+    if(e.key === "Escape"){ closePopovers(); return; }
+    if(!isAdmin || !document.querySelector('.top-tab.active[data-tab="board"]')) return;
+    var k = e.key.toLowerCase();
+    if(e.ctrlKey || e.metaKey){
+      if(k === "z" && !e.shiftKey){ e.preventDefault(); undo(); }
+      else if((k === "z" && e.shiftKey) || k === "y"){ e.preventDefault(); redo(); }
+      return;
+    }
+    if(e.altKey) return;
+    var TOOL_KEYS = { v:"move", r:"run", p:"pass", d:"dribble", t:"text" };
+    if(TOOL_KEYS[k]){ e.preventDefault(); setTool(TOOL_KEYS[k]); return; }
+    if((e.key === "Delete" || e.key === "Backspace") && deleteSelection()) e.preventDefault();
   });
 
-  els.clearDrawBtn.addEventListener("click", function(){
-    state.drawings = [];
-    renderDrawings();
+  // ---------- setup sheet + popovers ----------
+  function closePopovers(){
+    if(els.setupWrap) els.setupWrap.classList.remove("open");
+    if(els.setupBtn) els.setupBtn.setAttribute("aria-expanded", "false");
+    if(els.colorPop) els.colorPop.classList.remove("show");
+    if(els.colorBtn) els.colorBtn.setAttribute("aria-expanded", "false");
+  }
+  els.setupBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    var open = !els.setupWrap.classList.contains("open");
+    closePopovers();
+    els.setupWrap.classList.toggle("open", open);
+    els.setupBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  els.setupCloseBtn.addEventListener("click", closePopovers);
+  els.setupBackdrop.addEventListener("click", closePopovers);
+  document.addEventListener("pointerdown", function(e){
+    if(els.setupWrap.classList.contains("open") && !e.target.closest(".setup-sheet") && !e.target.closest("#setupBtn")) closePopovers();
+    if(els.colorPop.classList.contains("show") && !e.target.closest(".color-wrap")) closePopovers();
   });
 
   // ---------- steps (multi-frame plans: play + export video) ----------
@@ -2331,8 +2842,8 @@
     add: document.getElementById("stepAddBtn"),
     addFirst: document.getElementById("stepAddFirstBtn"),
     del: document.getElementById("stepDelBtn"),
-    edit: document.getElementById("stepsEdit"),
     exportBtn: document.getElementById("exportVideoBtn"),
+    exportLabel: document.getElementById("exportVideoLabel"),
     noteInput: document.getElementById("stepNoteInput"),
     noteView: document.getElementById("stepNoteView")
   };
@@ -2351,6 +2862,7 @@
       ball: state.ball ? { x:state.ball.x, y:state.ball.y } : null,
       drawings: cloneJson(state.drawings) || [],
       zones: cloneJson(state.zones) || [],
+      labels: cloneJson(state.labels) || [],
       note: note || ""
     };
   }
@@ -2360,8 +2872,9 @@
     return {
       p: toArr(f.p), o: toArr(f.o),
       ball: (f.ball && typeof f.ball.x === "number") ? { x:f.ball.x, y:f.ball.y } : null,
-      drawings: toArr(f.drawings).map(function(d){ return { color:d.color, points:toArr(d.points) }; }),
+      drawings: toArr(f.drawings).map(function(d){ var o = { color:d.color, points:toArr(d.points) }; if(d.type) o.type = d.type; return o; }),
       zones: toArr(f.zones),
+      labels: toArr(f.labels),
       note: f.note || ""
     };
   }
@@ -2381,8 +2894,10 @@
     applyFramePositions(f);
     state.drawings = cloneJson(f.drawings) || [];
     state.zones = cloneJson(f.zones) || [];
+    state.labels = cloneJson(f.labels) || [];
     state.selectedZoneId = null;
-    renderTokens(); renderOpponent(); renderBall(); renderZones(); renderDrawings();
+    state.selectedLabelId = null;
+    renderTokens(); renderOpponent(); renderBall(); renderZones(); renderDrawings(); renderLabels();
   }
 
   function goToStep(i){
@@ -2419,7 +2934,7 @@
     if(!isAdmin || playing || !state.steps.length) return;
     if(!delStepConfirming){
       delStepConfirming = true;
-      stepEls.del.textContent = "Confirm?";
+      stepEls.del.textContent = "Tap again to delete";
       clearTimeout(delStepTimer);
       delStepTimer = setTimeout(function(){ delStepConfirming = false; renderStepsBar(); }, 2500);
       return;
@@ -2449,8 +2964,10 @@
     stepEls.bar.style.display = (hasSteps || isAdmin) ? "" : "none";
     stepEls.empty.style.display = hasSteps ? "none" : "";
     stepEls.main.style.display = hasSteps ? "" : "none";
-    stepEls.edit.style.display = isAdmin ? "" : "none";
-    stepEls.del.textContent = delStepConfirming ? "Confirm?" : "Delete Step";
+    stepEls.add.style.display = isAdmin ? "" : "none";
+    stepEls.del.style.display = isAdmin ? "" : "none";
+    stepEls.addFirst.style.display = isAdmin ? "" : "none";
+    stepEls.del.textContent = delStepConfirming ? "Tap again to delete" : "Delete step";
     if(!hasSteps) return;
 
     var shown = playing ? playShownStep : state.stepIndex;
@@ -2467,11 +2984,12 @@
     stepEls.prev.disabled = playing || exporting || state.stepIndex === 0;
     stepEls.next.disabled = playing || exporting || state.stepIndex >= n - 1;
     stepEls.play.disabled = exporting || n < 2;
-    stepEls.play.textContent = playing ? "■ Stop" : "▶ Play";
+    stepEls.play.innerHTML = '<svg class="ic"><use href="#i-' + (playing ? "stop" : "play") + '"/></svg>';
+    stepEls.play.setAttribute("aria-label", playing ? "Stop" : "Play");
     stepEls.add.disabled = playing || exporting;
     stepEls.del.disabled = playing || exporting;
     stepEls.exportBtn.disabled = playing || exporting || n < 2;
-    if(!exporting) stepEls.exportBtn.textContent = "🎬 Export Video";
+    if(!exporting) stepEls.exportLabel.textContent = "Export video";
 
     var cur = state.steps[shown] || {};
     var note = cur.note || "";
@@ -2515,7 +3033,7 @@
     else if(!a.ball && b.ball) ball = t >= 1 ? b.ball : null;
     var src = t >= 1 ? b : a;
     return { p: lerpPts(a.p, b.p, e), o: lerpPts(a.o, b.o, e), ball: ball,
-             drawings: src.drawings, zones: src.zones, note: src.note };
+             drawings: src.drawings, zones: src.zones, labels: src.labels, note: src.note };
   }
   // Timeline: hold on step 1, then (move + hold) for each later step.
   function timelineLength(n, sp){ return sp.hold + (n - 1) * (sp.move + sp.hold); }
@@ -2532,7 +3050,7 @@
 
   // ----- in-page playback -----
   var playShownStep = 0, playRaf = null, pendingRemote = null;
-  var playLastDrawings = null, playLastZones = null;
+  var playLastDrawings = null, playLastZones = null, playLastLabels = null;
 
   function showFrameOnBoard(f){
     applyFramePositions(f);
@@ -2547,6 +3065,7 @@
     renderBall();
     if(f.drawings !== playLastDrawings){ playLastDrawings = f.drawings; state.drawings = f.drawings || []; renderDrawings(); }
     if(f.zones !== playLastZones){ playLastZones = f.zones; state.zones = f.zones || []; renderZones(); }
+    if(f.labels !== playLastLabels){ playLastLabels = f.labels; state.labels = f.labels || []; renderLabels(); }
   }
 
   function startPlayback(){
@@ -2561,7 +3080,7 @@
     playing = true;
     state.selectedZoneId = null;
     els.pitchWrap.classList.add("playing");
-    playLastDrawings = playLastZones = null;
+    playLastDrawings = playLastZones = playLastLabels = null;
     var t0 = performance.now();
     function tick(now){
       var t = now - t0;
@@ -2586,6 +3105,7 @@
     if(pendingRemote){
       var data = pendingRemote; pendingRemote = null;
       applyingRemote = true; applySnapshot(data); applyingRemote = false;
+      histSync();
     } else {
       loadFrameIntoBoard(normalizeFrame(state.steps[state.stepIndex]));
       markDirty();
@@ -2610,7 +3130,14 @@
       o: f.o.map(function(q){ return rotPct(q, to); }),
       ball: f.ball ? rotPct(f.ball, to) : null,
       drawings: f.drawings.map(function(d){
-        return { color:d.color, points:d.points.map(function(pt){ return rotUnits(pt, from, to); }) };
+        var o = { color:d.color, points:d.points.map(function(pt){ return rotUnits(pt, from, to); }) };
+        if(d.type) o.type = d.type;
+        return o;
+      }),
+      labels: f.labels.map(function(l){
+        var c = rotPct(l, to);
+        var nl = cloneJson(l); nl.x = c.x; nl.y = c.y;
+        return nl;
       }),
       zones: f.zones.map(function(z){
         var c = rotPct(z, to);
@@ -2742,26 +3269,37 @@
       });
 
       (f.drawings || []).forEach(function(d){
-        var pts = d.points || [];
-        if(pts.length < 2) return;
-        var col = c.lines[d.color] || c.lines.accent;
-        var last = pts[pts.length - 1], prev = pts[Math.max(0, pts.length - 4)];
-        var ang = Math.atan2(last.y - prev.y, last.x - prev.x);
-        var bx = last.x - ARROW_SIZE * 0.9 * Math.cos(ang), by = last.y - ARROW_SIZE * 0.9 * Math.sin(ang);
+        var g = strokeGeometry(d);
+        if(!g) return;
+        var col = lineColor(d.color);
         ctx.save();
         ctx.globalAlpha = .92; ctx.strokeStyle = col; ctx.lineWidth = .6 * u;
         ctx.lineCap = "round"; ctx.lineJoin = "round";
+        if(g.dashed) ctx.setLineDash([1.4 * u, 1.1 * u]);
         ctx.beginPath();
-        pts.slice(0, -1).forEach(function(pt, j){ if(j === 0) ctx.moveTo(pt.x * u, pt.y * u); else ctx.lineTo(pt.x * u, pt.y * u); });
-        ctx.lineTo(bx * u, by * u);
+        g.line.forEach(function(pt, j){ if(j === 0) ctx.moveTo(pt.x * u, pt.y * u); else ctx.lineTo(pt.x * u, pt.y * u); });
         ctx.stroke();
         ctx.restore();
         ctx.fillStyle = col;
         ctx.beginPath();
-        ctx.moveTo(last.x * u, last.y * u);
-        ctx.lineTo((last.x - ARROW_SIZE * Math.cos(ang - 0.42)) * u, (last.y - ARROW_SIZE * Math.sin(ang - 0.42)) * u);
-        ctx.lineTo((last.x - ARROW_SIZE * Math.cos(ang + 0.42)) * u, (last.y - ARROW_SIZE * Math.sin(ang + 0.42)) * u);
+        g.head.forEach(function(pt, j){ if(j === 0) ctx.moveTo(pt.x * u, pt.y * u); else ctx.lineTo(pt.x * u, pt.y * u); });
         ctx.closePath(); ctx.fill();
+      });
+
+      (f.labels || []).forEach(function(l){
+        if(!l.text) return;
+        var px = l.x / 100 * W, py = l.y / 100 * H, col = lineColor(l.color);
+        ctx.font = "800 " + Math.round(13 * k) + "px " + bodyFont;
+        var tw = ctx.measureText(l.text).width + 20 * k, th = 24 * k;
+        ctx.save();
+        ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = 8 * k; ctx.shadowOffsetY = 3 * k;
+        ctx.fillStyle = "rgba(10,20,14,.86)";
+        roundRect(ctx, px - tw / 2, py - th / 2, tw, th, 6 * k); ctx.fill();
+        ctx.restore();
+        ctx.lineWidth = 1.2 * k; ctx.strokeStyle = col;
+        roundRect(ctx, px - tw / 2, py - th / 2, tw, th, 6 * k); ctx.stroke();
+        ctx.fillStyle = col; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(l.text, px, py + 1);
       });
 
       if(state.showOpponent){
@@ -2838,7 +3376,7 @@
 
     exporting = true;
     renderStepsBar();
-    stepEls.exportBtn.textContent = "🎬 Preparing…";
+    stepEls.exportLabel.textContent = "Preparing…";
 
     Promise.all([
       loadImage(markingsImageSrc(W, H)),
@@ -2862,6 +3400,7 @@
         if(pendingRemote){
           var data = pendingRemote; pendingRemote = null;
           applyingRemote = true; applySnapshot(data); applyingRemote = false;
+          histSync();
         }
         renderStepsBar();
         var type = mime.split(";")[0];
@@ -2876,7 +3415,7 @@
         var t = performance.now() - t0;
         var r = frameAtTime(frames, Math.min(t, total), sp);
         draw(ctx, r.frame, r.step + 1, frames.length);
-        stepEls.exportBtn.textContent = "🎬 Recording " + Math.min(99, Math.floor(t / total * 100)) + "%";
+        stepEls.exportLabel.textContent = "Recording " + Math.min(99, Math.floor(t / total * 100)) + "%";
         if(t >= total){ setTimeout(function(){ rec.stop(); }, 150); return; }
         requestAnimationFrame(tick);
       })();
@@ -2923,6 +3462,7 @@
       tokenColorB: state.tokenColorB,
       notes: state.notes,
       drawings: state.drawings,
+      labels: state.labels,
       squad: state.squad,
       lineupFormation: state.lineupFormation,
       lineupStarters: state.lineupStarters,
@@ -2971,7 +3511,9 @@
     state.tokenColorA = snap.tokenColorA || PALETTE[0];
     state.tokenColorB = snap.tokenColorB || PALETTE[1];
     state.notes = snap.notes || "";
-    state.drawings = snap.drawings || [];
+    state.drawings = toArr(snap.drawings).map(function(d){ var o = { color:d.color, points:toArr(d.points) }; if(d.type) o.type = d.type; return o; });
+    state.labels = toArr(snap.labels);
+    state.selectedLabelId = null;
     state.squad = snap.squad || [];
     state.lineupFormation = snap.lineupFormation || "442";
     state.lineupStarters = snap.lineupStarters || buildLineupSlots(state.lineupFormation);
@@ -2986,9 +3528,7 @@
     els.oppFormationSel.value = state.oppFormation;
     els.lineupFormationSel.value = state.lineupFormation;
     els.oppToggle.checked = state.showOpponent;
-    els.oppFormationField.style.display = state.showOpponent ? "flex" : "none";
-    els.resetOppPosBtn.style.display = state.showOpponent ? "inline-block" : "none";
-    els.teamBColorField.style.display = state.showOpponent ? "flex" : "none";
+    syncOppUI();
     els.notes.value = state.notes;
 
     syncOrientationVisuals();
@@ -3000,6 +3540,7 @@
     renderStarterList();
     renderBenchList();
     renderDrawings();
+    renderLabels();
     renderSquadList();
     renderLineup();
     renderLineupStarterList();
@@ -3067,6 +3608,9 @@
   // ---------- admin auth / live sync ----------
   function applyAdminUI(){
     els.boardToolbar.style.display = isAdmin ? "" : "none";
+    els.setupWrap.style.display = isAdmin ? "" : "none";
+    document.body.classList.toggle("is-admin", isAdmin);
+    if(!isAdmin){ closePopovers(); setMode("move"); }
     els.savePanel.style.display = isAdmin ? "" : "none";
     els.addBenchWrap.style.display = isAdmin ? "" : "none";
     els.viewOnlyBanner.style.display = isAdmin ? "none" : "block";
@@ -3088,6 +3632,8 @@
     renderLineup();
     renderLineupStarterList();
     renderLineupBenchList();
+    renderLabels();
+    histSync();
   }
 
   els.adminLoginToggle.addEventListener("click", function(){
@@ -3133,6 +3679,7 @@
       applyingRemote = true;
       applySnapshot(data);
       applyingRemote = false;
+      histSync();
     });
     setInterval(function(){
       if(fbDirty && isAdmin && boardBootstrapped && !playing){
@@ -3145,6 +3692,7 @@
   else { window.addEventListener("fb-ready", initFirebaseSync); }
 
   // ---------- init ----------
+  document.body.classList.add("on-board");
   setMode("move");
   syncOrientationVisuals();
   applyAdminUI();
@@ -3156,6 +3704,8 @@
   renderDrawings();
   renderSlotList();
   renderStepsBar();
+  renderLabels();
+  histSync();
 
 })();
 </script>
