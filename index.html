@@ -363,13 +363,20 @@
   .color-wrap{position:relative;}
   .color-dot{width:20px; height:20px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 2px var(--bg-deep), 0 0 0 3.5px rgba(238,240,230,.35);}
   .color-pop{
-    display:none; position:absolute; left:calc(100% + 10px); top:0; z-index:35;
-    grid-template-columns:repeat(4, 30px); gap:8px; padding:10px;
+    display:none; position:absolute; left:calc(100% + 10px); bottom:0; z-index:35;
+    grid-template-columns:repeat(6, 28px); gap:7px; padding:10px;
     background:var(--bg-panel); border:1px solid var(--line-strong); border-radius:var(--radius-md);
     box-shadow:0 14px 30px rgba(0,0,0,.45);
   }
   .color-pop.show{display:grid;}
-  .color-pop .swatch{width:30px; height:30px;}
+  .color-pop .swatch{width:28px; height:28px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);}
+  .color-custom{
+    grid-column:1 / -1; display:flex; align-items:center; gap:8px; margin-top:2px;
+    font-size:.74rem; font-weight:700; color:var(--ink-dim); cursor:pointer;
+  }
+  .color-custom input{ width:28px; height:28px; padding:0; border:1px solid var(--line-strong); border-radius:50%; background:none; cursor:pointer; overflow:hidden; }
+  .color-custom input::-webkit-color-swatch-wrapper{ padding:0; }
+  .color-custom input::-webkit-color-swatch{ border:none; border-radius:50%; }
 
   .field{display:flex; flex-direction:column; gap:3px;}
   .field{gap:5px;}
@@ -533,6 +540,11 @@
     filter:drop-shadow(0 2px 3px rgba(0,0,0,.55));
   }
   .pitch-label.mark svg{ display:block; width:100%; height:100%; }
+  .mark-handle{
+    position:absolute; right:-8px; bottom:-8px; width:13px; height:13px; border-radius:3px;
+    background:var(--ink); border:2px solid var(--bg-panel); cursor:nwse-resize; touch-action:none;
+  }
+  .mark-handle::before{ content:""; position:absolute; inset:-9px; }
   .pitch-label input{
     background:transparent; border:none; outline:none; color:inherit; font:inherit; letter-spacing:inherit;
     width:12ch; padding:0;
@@ -804,7 +816,7 @@
     .rail-group + .rail-group{border-top:none; padding-top:0; border-left:1px solid var(--line); margin-left:4px; padding-left:4px;}
     .tool{width:54px; min-height:54px;}
     .color-wrap{position:static;}
-    .color-pop{position:fixed; left:12px; right:12px; top:auto; bottom:calc(80px + env(safe-area-inset-bottom)); grid-template-columns:repeat(8,1fr); justify-items:center;}
+    .color-pop{position:fixed; left:12px; right:12px; top:auto; bottom:calc(80px + env(safe-area-inset-bottom)); grid-template-columns:repeat(6,1fr); justify-items:center;}
     .setup-sheet{
       position:fixed; left:0; right:0; bottom:0; top:auto; width:auto; max-width:none;
       max-height:85vh; overflow-y:auto; border-radius:16px 16px 0 0;
@@ -1348,7 +1360,14 @@
     return orientation === "landscape" ? {x:100-p.x, y:100-p.y} : {x:p.x, y:100-p.y};
   }
 
-  var ANNOT_COLORS = ["#f4f6ef","#e2a63b","#5b8ac0","#d1495b","#4caf6e","#9b6bce","#e0793c","#1b1f1c"];
+  // 6 columns: neutrals, then warm → cool → purple/pink, then light tints.
+  var ANNOT_COLORS = [
+    "#ffffff","#f4f6ef","#c9cfc5","#8a938a","#4a524b","#1b1f1c",
+    "#d1495b","#ef4444","#e0793c","#f59e0b","#e2a63b","#facc15",
+    "#4caf6e","#22c55e","#84cc16","#14b8a6","#4fb8c4","#06b6d4",
+    "#5b8ac0","#3b82f6","#1e40af","#9b6bce","#d16b9e","#ec4899",
+    "#fca5a5","#fdba74","#fde68a","#bbf7d0","#bfdbfe","#ddd6fe"
+  ];
   var PALETTE = ["#e2a63b","#5b8ac0","#d1495b","#4caf6e","#9b6bce","#e0793c","#4fb8c4","#d16b9e"];
 
   function clamp(v,min,max){ return Math.max(min,Math.min(max,v)); }
@@ -2465,7 +2484,7 @@
     els.tokensLayer.classList.toggle("mode-draw", off);
     els.oppLayer.classList.toggle("mode-draw", off);
     els.zonesLayer.classList.toggle("mode-draw", off);
-    els.labelsLayer.classList.toggle("mode-draw", off);
+    els.labelsLayer.classList.toggle("mode-draw", off && m !== "mark");
     els.drawSvg.classList.toggle("mode-draw", m === "draw");
     els.drawSvg.classList.toggle("mode-text", m === "text" || m === "mark");
     if(off && state.selectedZoneId !== null){ state.selectedZoneId = null; renderZones(); }
@@ -2487,30 +2506,45 @@
     if(c === "danger") return cssVar("--danger", "#d1495b");
     return c;
   }
+  function applyColor(hex, close){
+    state.drawColor = hex;
+    state.zoneColor = hex;
+    // Recolour whatever is selected, like a design tool would.
+    var z = state.selectedZoneId && state.zones.find(function(x){ return x.id === state.selectedZoneId; });
+    if(z){ z.color = hex; renderZones(); }
+    var l = state.selectedLabelId && state.labels.find(function(x){ return x.id === state.selectedLabelId; });
+    if(l){ l.color = hex; renderLabels(); }
+    els.colorDot.style.background = hex;
+    if(close){
+      renderColorPop();
+      els.colorPop.classList.remove("show");
+      els.colorBtn.setAttribute("aria-expanded", "false");
+    }
+    markDirty();
+  }
   function renderColorPop(){
     els.colorDot.style.background = state.drawColor;
     els.colorPop.innerHTML = "";
     ANNOT_COLORS.forEach(function(hex){
       var b = document.createElement("button");
       b.type = "button";
-      b.className = "swatch" + (state.drawColor === hex ? " active" : "");
+      b.className = "swatch" + (state.drawColor.toLowerCase() === hex ? " active" : "");
       b.style.background = hex;
       b.setAttribute("aria-label", "Colour " + hex);
-      b.addEventListener("click", function(){
-        state.drawColor = hex;
-        state.zoneColor = hex;
-        // Recolour whatever is selected, like a design tool would.
-        var z = state.selectedZoneId && state.zones.find(function(x){ return x.id === state.selectedZoneId; });
-        if(z){ z.color = hex; renderZones(); }
-        var l = state.selectedLabelId && state.labels.find(function(x){ return x.id === state.selectedLabelId; });
-        if(l){ l.color = hex; renderLabels(); }
-        renderColorPop();
-        els.colorPop.classList.remove("show");
-        els.colorBtn.setAttribute("aria-expanded", "false");
-        markDirty();
-      });
+      b.addEventListener("click", function(){ applyColor(hex, true); });
       els.colorPop.appendChild(b);
     });
+    // Any other colour: native picker, applied live while you drag.
+    var custom = document.createElement("label");
+    custom.className = "color-custom";
+    var inp = document.createElement("input");
+    inp.type = "color";
+    inp.value = /^#[0-9a-f]{6}$/i.test(state.drawColor) ? state.drawColor : "#e2a63b";
+    inp.addEventListener("input", function(){ applyColor(inp.value, false); });
+    inp.addEventListener("change", function(){ applyColor(inp.value, true); });
+    custom.appendChild(inp);
+    custom.appendChild(document.createTextNode("More colours…"));
+    els.colorPop.appendChild(custom);
   }
   els.colorBtn.addEventListener("click", function(e){
     e.stopPropagation();
@@ -2656,6 +2690,42 @@
     if(l.kind === "mark"){
       el.innerHTML = MARK_SVG;
       el.title = "Mark";
+      var sz = markSize(l);
+      el.style.width = sz + "px";
+      el.style.height = sz + "px";
+      if(isAdmin && state.selectedLabelId === l.id){
+        // Drag the corner handle to resize; the X stays centred.
+        var mh = document.createElement("div");
+        mh.className = "mark-handle no-print";
+        mh.title = "Drag to resize";
+        mh.addEventListener("pointerdown", function(e){
+          if(playing) return;
+          e.stopPropagation(); e.preventDefault();
+          mh.setPointerCapture(e.pointerId);
+          localGestureActive = true;
+          var r = el.getBoundingClientRect();
+          var cx = r.left + r.width/2, cy = r.top + r.height/2;
+          function onMove(ev){
+            var half = Math.max(Math.abs(ev.clientX - cx), Math.abs(ev.clientY - cy));
+            l.size = Math.round(clamp(half * 2, MARK_MIN, MARK_MAX));
+            el.style.width = l.size + "px";
+            el.style.height = l.size + "px";
+            markDirty();
+          }
+          function onUp(ev){
+            mh.releasePointerCapture(ev.pointerId);
+            mh.removeEventListener("pointermove", onMove);
+            mh.removeEventListener("pointerup", onUp);
+            mh.removeEventListener("pointercancel", onUp);
+            localGestureActive = false;
+            scheduleHistCommit();
+          }
+          mh.addEventListener("pointermove", onMove);
+          mh.addEventListener("pointerup", onUp);
+          mh.addEventListener("pointercancel", onUp);
+        });
+        el.appendChild(mh);
+      }
     } else {
       var span = document.createElement("span");
       span.textContent = l.text;
@@ -2671,8 +2741,9 @@
       el.appendChild(rm);
     }
     el.addEventListener("pointerdown", function(e){
-      if(!isAdmin || state.mode !== "move" || playing) return;
-      if(e.target.closest(".label-remove") || e.target.tagName === "INPUT") return;
+      if(!isAdmin || playing) return;
+      if(state.mode !== "move" && !(state.mode === "mark" && l.kind === "mark")) return;
+      if(e.target.closest(".label-remove") || e.target.closest(".mark-handle") || e.target.tagName === "INPUT") return;
       e.preventDefault();
       el.setPointerCapture(e.pointerId);
       localGestureActive = true;
@@ -2739,10 +2810,14 @@
   // ✕ markers reuse the label machinery (drag, select, delete, colour,
   // steps, undo, sync) with kind:"mark" and are drawn as an X, not a pill.
   var MARK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/></svg>';
+  var MARK_SIZE = 26, MARK_MIN = 14, MARK_MAX = 120;
+  function markSize(l){ return clamp(l.size || MARK_SIZE, MARK_MIN, MARK_MAX); }
   function addMarkAt(e){
     var p = pointToPercent(e, els.pitchWrap);
-    var l = { id:uid(), kind:"mark", x:clamp(p.x,2,98), y:clamp(p.y,2,98), text:"✕", color:state.drawColor };
+    var l = { id:uid(), kind:"mark", x:clamp(p.x,2,98), y:clamp(p.y,2,98), text:"✕", color:state.drawColor, size:MARK_SIZE };
     state.labels.push(l);
+    state.selectedLabelId = l.id;
+    if(state.selectedZoneId !== null){ state.selectedZoneId = null; renderZones(); }
     renderLabels();
     setTimeout(histCommit, 0);
   }
@@ -3361,10 +3436,10 @@
         if(!l.text) return;
         var px = l.x / 100 * W, py = l.y / 100 * H, col = lineColor(l.color);
         if(l.kind === "mark"){
-          var m = 9 * k;
+          var m = 9 * k * markSize(l) / MARK_SIZE;
           ctx.save();
           ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 4 * k; ctx.shadowOffsetY = 2 * k;
-          ctx.strokeStyle = col; ctx.lineWidth = 4.5 * k; ctx.lineCap = "round";
+          ctx.strokeStyle = col; ctx.lineWidth = 4.5 * k * markSize(l) / MARK_SIZE; ctx.lineCap = "round";
           ctx.beginPath();
           ctx.moveTo(px - m, py - m); ctx.lineTo(px + m, py + m);
           ctx.moveTo(px + m, py - m); ctx.lineTo(px - m, py + m);
