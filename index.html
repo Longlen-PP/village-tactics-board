@@ -501,6 +501,45 @@
   .token.opp .badge{background:var(--token-b); border-color:#eaf3fb;}
   .token.opp.gk .badge{background:var(--ink); color:var(--bg);}
 
+  .pitch-wrap.playing .token,
+  .pitch-wrap.playing .zone,
+  .pitch-wrap.playing .drawings-svg{ pointer-events:none !important; transition:none !important; }
+
+  /* ---------- Steps bar ---------- */
+  .steps-bar{
+    margin-top:10px;
+    border:1px solid var(--line);
+    border-radius:var(--radius-sm);
+    background:var(--bg-raised);
+    padding:8px 12px;
+    display:flex; flex-direction:column; gap:8px;
+  }
+  .steps-row{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; }
+  .steps-empty{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; font-size:.76rem; color:var(--ink-dim); }
+  .step-pills{ display:flex; flex-wrap:wrap; gap:4px; }
+  .step-pill{
+    min-width:28px; height:28px; padding:0 6px;
+    border-radius:999px;
+    border:1px solid var(--line-strong);
+    background:var(--bg-panel);
+    color:var(--ink-dim);
+    font-family:var(--font-mono); font-weight:700; font-size:.78rem;
+    cursor:pointer;
+  }
+  .step-pill.active{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+  .step-pill[disabled]{ cursor:default; }
+  .steps-bar select{ padding:4px 6px; font-size:.74rem; }
+  .step-note-input{
+    width:100%;
+    background:var(--bg-panel);
+    border:1px solid var(--line-strong);
+    border-radius:var(--radius-sm);
+    color:var(--ink);
+    padding:6px 9px;
+    font-size:.8rem;
+  }
+  .step-note-view{ font-size:.85rem; color:var(--ink); font-weight:600; }
+
   .pitch-hint{
     margin-top:8px;
     font-size:.74rem;
@@ -706,6 +745,7 @@
               <button type="button" class="swatch" data-c="danger" title="Danger / Risk"></button>
             </div>
           </div>
+          <button class="btn tiny" id="undoDrawBtn" title="Undo last line (Ctrl+Z)">↶ Undo Line</button>
           <button class="btn tiny" id="clearDrawBtn">Clear Lines</button>
           <div class="field">
             <label>Zone Colour</label>
@@ -787,6 +827,33 @@
 
         <div class="opp-layer" id="oppLayer"></div>
         <div class="tokens-layer" id="tokensLayer"></div>
+      </div>
+      <div class="steps-bar no-print" id="stepsBar" style="display:none;">
+        <div class="steps-empty" id="stepsEmpty">
+          <button class="btn tiny primary" id="stepAddFirstBtn" type="button">+ Add Step</button>
+          <span>Turn this board into a step-by-step plan: add a step, move players, repeat — then press Play or export a video.</span>
+        </div>
+        <div id="stepsMain" style="display:none;">
+          <div class="steps-row">
+            <button class="btn tiny" id="stepPrevBtn" type="button" title="Previous step">◀</button>
+            <div class="step-pills" id="stepPills"></div>
+            <button class="btn tiny" id="stepNextBtn" type="button" title="Next step">▶</button>
+            <button class="btn tiny primary" id="stepPlayBtn" type="button">▶ Play</button>
+            <select id="stepSpeedSel" title="Playback speed">
+              <option value="slow">Slow</option>
+              <option value="normal" selected>Normal</option>
+              <option value="fast">Fast</option>
+            </select>
+            <span id="stepsEdit" style="display:contents;">
+              <button class="btn tiny" id="stepAddBtn" type="button">+ Step</button>
+              <button class="btn tiny danger-outline" id="stepDelBtn" type="button">Delete Step</button>
+            </span>
+            <div class="toolbar-spacer"></div>
+            <button class="btn tiny" id="exportVideoBtn" type="button">🎬 Export Video</button>
+          </div>
+          <input class="step-note-input" id="stepNoteInput" type="text" maxlength="140" placeholder="Note for this step (shown in the video), e.g. LB overlaps, winger cuts inside">
+          <div class="step-note-view" id="stepNoteView" style="display:none;"></div>
+        </div>
       </div>
       <div class="pitch-hint no-print">Drag players to position them. Switch to "Draw" to sketch tactic arrows, or add a zone to mark an area.</div>
     </section>
@@ -960,7 +1027,8 @@
   var fbDirty = false;
   var applyingRemote = false;
   var localGestureActive = false;
-  function markDirty(){ if(isAdmin && !applyingRemote) fbDirty = true; }
+  var playing = false;   // step playback running: board shows animation frames, not edits
+  function markDirty(){ if(isAdmin && !applyingRemote && !playing) fbDirty = true; }
 
   // Typing into a text field is a "local edit in progress" too, same as a
   // drag gesture — without this, the periodic Firebase push echoes straight
@@ -1159,7 +1227,9 @@
     lineupFormation:"442",
     lineupStarters: buildLineupSlots("442"),
     lineupBench: [],
-    lineupPendingSubId: null
+    lineupPendingSubId: null,
+    steps: [],
+    stepIndex: 0
   };
 
   var els = {
@@ -1186,6 +1256,7 @@
     modeDrawBtn: document.getElementById("modeDrawBtn"),
     drawColors: document.getElementById("drawColors"),
     clearDrawBtn: document.getElementById("clearDrawBtn"),
+    undoDrawBtn: document.getElementById("undoDrawBtn"),
     resetPosBtn: document.getElementById("resetPosBtn"),
     resetOppPosBtn: document.getElementById("resetOppPosBtn"),
     zoneColorSwatches: document.getElementById("zoneColorSwatches"),
@@ -1365,6 +1436,12 @@
     els.orientPortraitBtn.classList.toggle("active", !landscape);
   }
   function setOrientation(o){
+    if(playing || exporting || o === state.orientation) return;
+    if(state.steps.length){
+      rotateAllSteps(o);
+      showToast(o === "landscape" ? "Landscape pitch" : "Portrait pitch");
+      return;
+    }
     state.orientation = o;
     syncOrientationVisuals();
     applyFormation(state.formation);
@@ -2207,10 +2284,607 @@
     els.drawSvg.addEventListener("pointerup", onUp);
   });
 
+  function undoLastLine(){
+    if(!isAdmin || localGestureActive) return;
+    if(state.drawings.length === 0){ showToast("No lines to undo"); return; }
+    state.drawings.pop();
+    renderDrawings();
+  }
+  els.undoDrawBtn.addEventListener("click", undoLastLine);
+  document.addEventListener("keydown", function(e){
+    if(!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== "z") return;
+    var t = e.target, tag = t && t.tagName;
+    if(tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
+    if(!document.querySelector('.top-tab.active[data-tab="board"]')) return;
+    e.preventDefault();
+    undoLastLine();
+  });
+
   els.clearDrawBtn.addEventListener("click", function(){
     state.drawings = [];
     renderDrawings();
   });
+
+  // ---------- steps (multi-frame plans: play + export video) ----------
+  // A plan can hold several "steps". Each step is a frame of positions for
+  // both teams, the ball, the lines and zones, plus an optional note. The
+  // live board is always the editing surface for steps[stepIndex]:
+  // captureStep() copies the board into the current step (snapshot() calls
+  // it, so Firebase and saved plans always carry up-to-date frames).
+  var STEP_SPEEDS = {
+    slow:   { move:2000, hold:900 },
+    normal: { move:1200, hold:600 },
+    fast:   { move:700,  hold:350 }
+  };
+  var stepEls = {
+    bar: document.getElementById("stepsBar"),
+    empty: document.getElementById("stepsEmpty"),
+    main: document.getElementById("stepsMain"),
+    pills: document.getElementById("stepPills"),
+    prev: document.getElementById("stepPrevBtn"),
+    next: document.getElementById("stepNextBtn"),
+    play: document.getElementById("stepPlayBtn"),
+    speed: document.getElementById("stepSpeedSel"),
+    add: document.getElementById("stepAddBtn"),
+    addFirst: document.getElementById("stepAddFirstBtn"),
+    del: document.getElementById("stepDelBtn"),
+    edit: document.getElementById("stepsEdit"),
+    exportBtn: document.getElementById("exportVideoBtn"),
+    noteInput: document.getElementById("stepNoteInput"),
+    noteView: document.getElementById("stepNoteView")
+  };
+
+  function cloneJson(v){ return v == null ? v : JSON.parse(JSON.stringify(v)); }
+  function toArr(v){
+    if(Array.isArray(v)) return v;
+    if(v && typeof v === "object") return Object.keys(v).sort(function(a,b){ return a-b; }).map(function(k){ return v[k]; });
+    return [];
+  }
+
+  function frameFromBoard(note){
+    return {
+      p: state.players.map(function(p){ return { x:p.x, y:p.y }; }),
+      o: state.oppPlayers.map(function(p){ return { x:p.x, y:p.y }; }),
+      ball: state.ball ? { x:state.ball.x, y:state.ball.y } : null,
+      drawings: cloneJson(state.drawings) || [],
+      zones: cloneJson(state.zones) || [],
+      note: note || ""
+    };
+  }
+  // Firebase drops nulls/empty arrays and may hand arrays back as objects.
+  function normalizeFrame(f){
+    f = f || {};
+    return {
+      p: toArr(f.p), o: toArr(f.o),
+      ball: (f.ball && typeof f.ball.x === "number") ? { x:f.ball.x, y:f.ball.y } : null,
+      drawings: toArr(f.drawings).map(function(d){ return { color:d.color, points:toArr(d.points) }; }),
+      zones: toArr(f.zones),
+      note: f.note || ""
+    };
+  }
+
+  function captureStep(){
+    if(playing || !state.steps.length) return;
+    var cur = state.steps[state.stepIndex];
+    state.steps[state.stepIndex] = frameFromBoard(cur ? cur.note : "");
+  }
+
+  function applyFramePositions(f){
+    state.players.forEach(function(p, i){ var q = f.p[i]; if(q){ p.x = q.x; p.y = q.y; } });
+    state.oppPlayers.forEach(function(p, i){ var q = f.o[i]; if(q){ p.x = q.x; p.y = q.y; } });
+    state.ball = f.ball ? { x:f.ball.x, y:f.ball.y } : null;
+  }
+  function loadFrameIntoBoard(f){
+    applyFramePositions(f);
+    state.drawings = cloneJson(f.drawings) || [];
+    state.zones = cloneJson(f.zones) || [];
+    state.selectedZoneId = null;
+    renderTokens(); renderOpponent(); renderBall(); renderZones(); renderDrawings();
+  }
+
+  function goToStep(i){
+    if(playing || !state.steps.length) return;
+    i = clamp(i, 0, state.steps.length - 1);
+    captureStep();
+    state.stepIndex = i;
+    loadFrameIntoBoard(state.steps[i]);
+    markDirty();
+    renderStepsBar();
+  }
+
+  function addStep(){
+    if(!isAdmin || playing) return;
+    if(!state.steps.length){
+      state.steps = [frameFromBoard("")];
+      state.stepIndex = 0;
+    } else {
+      captureStep();
+    }
+    var copy = cloneJson(state.steps[state.stepIndex]);
+    copy.note = "";
+    copy.drawings = []; // arrows describe one step's movement, start the next one clean
+    state.steps.splice(state.stepIndex + 1, 0, copy);
+    state.stepIndex += 1;
+    loadFrameIntoBoard(state.steps[state.stepIndex]);
+    markDirty();
+    renderStepsBar();
+    showToast("Step " + (state.stepIndex + 1) + " added — move the players");
+  }
+
+  var delStepConfirming = false, delStepTimer = null;
+  function deleteStep(){
+    if(!isAdmin || playing || !state.steps.length) return;
+    if(!delStepConfirming){
+      delStepConfirming = true;
+      stepEls.del.textContent = "Confirm?";
+      clearTimeout(delStepTimer);
+      delStepTimer = setTimeout(function(){ delStepConfirming = false; renderStepsBar(); }, 2500);
+      return;
+    }
+    delStepConfirming = false;
+    clearTimeout(delStepTimer);
+    var removed = state.stepIndex + 1;
+    state.steps.splice(state.stepIndex, 1);
+    if(state.steps.length <= 1){
+      // A single step is just the board — drop back to normal mode,
+      // keeping whatever is on the pitch now.
+      if(state.steps.length === 1) loadFrameIntoBoard(state.steps[0]);
+      state.steps = [];
+      state.stepIndex = 0;
+    } else {
+      state.stepIndex = Math.min(state.stepIndex, state.steps.length - 1);
+      loadFrameIntoBoard(state.steps[state.stepIndex]);
+    }
+    markDirty();
+    renderStepsBar();
+    showToast("Step " + removed + " deleted");
+  }
+
+  function renderStepsBar(){
+    var n = state.steps.length;
+    var hasSteps = n > 0;
+    stepEls.bar.style.display = (hasSteps || isAdmin) ? "" : "none";
+    stepEls.empty.style.display = hasSteps ? "none" : "";
+    stepEls.main.style.display = hasSteps ? "" : "none";
+    stepEls.edit.style.display = isAdmin ? "" : "none";
+    stepEls.del.textContent = delStepConfirming ? "Confirm?" : "Delete Step";
+    if(!hasSteps) return;
+
+    var shown = playing ? playShownStep : state.stepIndex;
+    stepEls.pills.innerHTML = "";
+    state.steps.forEach(function(_, i){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "step-pill" + (i === shown ? " active" : "");
+      b.textContent = String(i + 1);
+      b.disabled = playing || exporting;
+      b.addEventListener("click", function(){ goToStep(i); });
+      stepEls.pills.appendChild(b);
+    });
+    stepEls.prev.disabled = playing || exporting || state.stepIndex === 0;
+    stepEls.next.disabled = playing || exporting || state.stepIndex >= n - 1;
+    stepEls.play.disabled = exporting || n < 2;
+    stepEls.play.textContent = playing ? "■ Stop" : "▶ Play";
+    stepEls.add.disabled = playing || exporting;
+    stepEls.del.disabled = playing || exporting;
+    stepEls.exportBtn.disabled = playing || exporting || n < 2;
+    if(!exporting) stepEls.exportBtn.textContent = "🎬 Export Video";
+
+    var cur = state.steps[shown] || {};
+    var note = cur.note || "";
+    if(isAdmin){
+      stepEls.noteInput.style.display = "";
+      stepEls.noteView.style.display = "none";
+      if(document.activeElement !== stepEls.noteInput) stepEls.noteInput.value = note;
+      stepEls.noteInput.disabled = playing || exporting;
+    } else {
+      stepEls.noteInput.style.display = "none";
+      stepEls.noteView.style.display = note ? "" : "none";
+      stepEls.noteView.textContent = note;
+    }
+  }
+
+  stepEls.prev.addEventListener("click", function(){ goToStep(state.stepIndex - 1); });
+  stepEls.next.addEventListener("click", function(){ goToStep(state.stepIndex + 1); });
+  stepEls.add.addEventListener("click", addStep);
+  stepEls.addFirst.addEventListener("click", addStep);
+  stepEls.del.addEventListener("click", deleteStep);
+  stepEls.noteInput.addEventListener("input", function(){
+    var cur = state.steps[state.stepIndex];
+    if(cur){ cur.note = stepEls.noteInput.value; markDirty(); }
+  });
+
+  // ----- timeline shared by in-page playback and video export -----
+  function easeInOut(t){ return t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2; }
+  function lerpPts(a, b, t){
+    return a.map(function(pa, i){
+      var pb = b[i] || pa;
+      return { x: pa.x + (pb.x - pa.x) * t, y: pa.y + (pb.y - pa.y) * t };
+    });
+  }
+  // Lines, zones and the note of step N stay up while players move toward
+  // step N+1 (the arrows describe that movement), then switch on arrival.
+  function frameBetween(a, b, t){
+    var e = easeInOut(t);
+    var ball = null;
+    if(a.ball && b.ball) ball = { x:a.ball.x + (b.ball.x - a.ball.x)*e, y:a.ball.y + (b.ball.y - a.ball.y)*e };
+    else if(a.ball && !b.ball) ball = t < 1 ? a.ball : null;
+    else if(!a.ball && b.ball) ball = t >= 1 ? b.ball : null;
+    var src = t >= 1 ? b : a;
+    return { p: lerpPts(a.p, b.p, e), o: lerpPts(a.o, b.o, e), ball: ball,
+             drawings: src.drawings, zones: src.zones, note: src.note };
+  }
+  // Timeline: hold on step 1, then (move + hold) for each later step.
+  function timelineLength(n, sp){ return sp.hold + (n - 1) * (sp.move + sp.hold); }
+  function frameAtTime(frames, tMs, sp){
+    if(tMs < sp.hold || frames.length < 2) return { frame: frames[0], step: 0 };
+    var t = tMs - sp.hold;
+    var seg = sp.move + sp.hold;
+    var i = Math.floor(t / seg);
+    if(i >= frames.length - 1) return { frame: frames[frames.length - 1], step: frames.length - 1 };
+    var local = t - i * seg;
+    if(local >= sp.move) return { frame: frames[i + 1], step: i + 1 };
+    return { frame: frameBetween(frames[i], frames[i + 1], local / sp.move), step: i };
+  }
+
+  // ----- in-page playback -----
+  var playShownStep = 0, playRaf = null, pendingRemote = null;
+  var playLastDrawings = null, playLastZones = null;
+
+  function showFrameOnBoard(f){
+    applyFramePositions(f);
+    state.players.forEach(function(p){
+      var t = tokenEls[p.id];
+      if(t){ t.style.left = p.x + "%"; t.style.top = p.y + "%"; }
+    });
+    state.oppPlayers.forEach(function(p, i){
+      var t = oppTokenEls[String(i)];
+      if(t){ t.style.left = p.x + "%"; t.style.top = p.y + "%"; }
+    });
+    renderBall();
+    if(f.drawings !== playLastDrawings){ playLastDrawings = f.drawings; state.drawings = f.drawings || []; renderDrawings(); }
+    if(f.zones !== playLastZones){ playLastZones = f.zones; state.zones = f.zones || []; renderZones(); }
+  }
+
+  function startPlayback(){
+    if(playing || exporting || state.steps.length < 2) return;
+    captureStep();
+    var frames = state.steps.map(normalizeFrame);
+    // Start from the current step (or from the top if we're on the last one).
+    var startIdx = state.stepIndex >= frames.length - 1 ? 0 : state.stepIndex;
+    frames = frames.slice(startIdx);
+    var sp = STEP_SPEEDS[stepEls.speed.value] || STEP_SPEEDS.normal;
+    var total = timelineLength(frames.length, sp);
+    playing = true;
+    state.selectedZoneId = null;
+    els.pitchWrap.classList.add("playing");
+    playLastDrawings = playLastZones = null;
+    var t0 = performance.now();
+    function tick(now){
+      var t = now - t0;
+      var r = frameAtTime(frames, Math.min(t, total), sp);
+      showFrameOnBoard(r.frame);
+      if(playShownStep !== startIdx + r.step){ playShownStep = startIdx + r.step; renderStepsBar(); }
+      if(t >= total){ stopPlayback(startIdx + frames.length - 1); return; }
+      playRaf = requestAnimationFrame(tick);
+    }
+    playShownStep = startIdx;
+    renderStepsBar();
+    playRaf = requestAnimationFrame(tick);
+  }
+
+  function stopPlayback(endIdx){
+    if(!playing) return;
+    cancelAnimationFrame(playRaf);
+    playing = false;
+    els.pitchWrap.classList.remove("playing");
+    if(typeof endIdx === "number") state.stepIndex = endIdx;
+    else state.stepIndex = playShownStep;
+    if(pendingRemote){
+      var data = pendingRemote; pendingRemote = null;
+      applyingRemote = true; applySnapshot(data); applyingRemote = false;
+    } else {
+      loadFrameIntoBoard(normalizeFrame(state.steps[state.stepIndex]));
+      markDirty();
+    }
+    renderStepsBar();
+  }
+  stepEls.play.addEventListener("click", function(){
+    if(playing) stopPlayback(); else startPlayback();
+  });
+
+  // ----- orientation: rotate every step instead of resetting it -----
+  function rotPct(p, to){ return to === "portrait" ? { x:p.y, y:100 - p.x } : { x:100 - p.y, y:p.x }; }
+  function rotUnits(pt, from, to){
+    var dF = pitchDims(from), dT = pitchDims(to);
+    var r = rotPct({ x:pt.x / dF.w * 100, y:pt.y / dF.h * 100 }, to);
+    return { x:r.x * dT.w / 100, y:r.y * dT.h / 100 };
+  }
+  function rotateFrame(f, from, to){
+    f = normalizeFrame(f);
+    return {
+      p: f.p.map(function(q){ return rotPct(q, to); }),
+      o: f.o.map(function(q){ return rotPct(q, to); }),
+      ball: f.ball ? rotPct(f.ball, to) : null,
+      drawings: f.drawings.map(function(d){
+        return { color:d.color, points:d.points.map(function(pt){ return rotUnits(pt, from, to); }) };
+      }),
+      zones: f.zones.map(function(z){
+        var c = rotPct(z, to);
+        var nz = cloneJson(z); nz.x = c.x; nz.y = c.y; nz.w = z.h; nz.h = z.w;
+        return nz;
+      }),
+      note: f.note
+    };
+  }
+  function rotateAllSteps(to){
+    var from = state.orientation;
+    captureStep();
+    state.steps = state.steps.map(function(f){ return rotateFrame(f, from, to); });
+    state.orientation = to;
+    syncOrientationVisuals();
+    loadFrameIntoBoard(state.steps[state.stepIndex]);
+    markDirty();
+  }
+
+  // ----- video export (canvas renderer + MediaRecorder) -----
+  var exporting = false;
+  function cssVar(name, fallback){
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+  }
+  function loadImage(src){
+    return new Promise(function(resolve, reject){
+      var img = new Image();
+      img.onload = function(){ resolve(img); };
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+  function markingsImageSrc(W, H){
+    var src = state.orientation === "landscape" ? els.markingsLandscape : els.markingsPortrait;
+    var svg = src.cloneNode(true);
+    svg.removeAttribute("style");
+    svg.removeAttribute("class");
+    svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    svg.setAttribute("width", W);
+    svg.setAttribute("height", H);
+    var line = cssVar("--pitch-line", "rgba(238,243,234,.82)");
+    var style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+    style.textContent = "path,rect,circle,line{fill:none;stroke:" + line + ";stroke-width:.3}" +
+      ".dot{fill:" + line + ";stroke:none}";
+    svg.insertBefore(style, svg.firstChild);
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  }
+  function pickVideoMime(){
+    if(!window.MediaRecorder) return null;
+    var opts = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+    for(var i = 0; i < opts.length; i++){
+      if(MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(opts[i])) return opts[i];
+    }
+    return null;
+  }
+  function roundRect(ctx, x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function wrapLines(ctx, text, maxW){
+    var words = String(text).split(/\s+/), lines = [], cur = "";
+    words.forEach(function(w){
+      var t = cur ? cur + " " + w : w;
+      if(ctx.measureText(t).width > maxW && cur){ lines.push(cur); cur = w; } else cur = t;
+    });
+    if(cur) lines.push(cur);
+    return lines.slice(0, 3);
+  }
+
+  function makeFrameRenderer(W, H, markingsImg, ballImg){
+    var c = {
+      pitchA: cssVar("--pitch-a", "#2f6b3c"), pitchB: cssVar("--pitch-b", "#2a6136"),
+      ink: cssVar("--ink", "#eef0e6"), bg: cssVar("--bg", "#101f16"),
+      accentInk: cssVar("--accent-ink", "#241705"),
+      lines: { accent: cssVar("--accent", "#e2a63b"), "team-b": cssVar("--team-b", "#5b8ac0"), danger: cssVar("--danger", "#d1495b") }
+    };
+    var dims = pitchDims(state.orientation);
+    var k = Math.min(W, H) / 640;              // token scale vs. on-screen size
+    var u = W / dims.w;                        // pixels per pitch unit (lines)
+    var monoFont = cssVar("--font-mono", "monospace");
+    var bodyFont = cssVar("--font-body", "Arial, sans-serif");
+    var teamName = els.teamName.value || "My Team";
+
+    function token(x, y, num, label, fill, border, txt){
+      var px = x / 100 * W, py = y / 100 * H, r = 17 * k;
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,.4)"; ctx.shadowBlur = 8 * k; ctx.shadowOffsetY = 3 * k;
+      ctx.beginPath(); ctx.arc(px, py - 8 * k, r, 0, Math.PI * 2);
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.restore();
+      ctx.lineWidth = 2 * k; ctx.strokeStyle = border;
+      ctx.beginPath(); ctx.arc(px, py - 8 * k, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = txt;
+      ctx.font = "700 " + Math.round(14 * k) + "px " + monoFont;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(num), px, py - 8 * k + 1);
+      if(label){
+        ctx.font = "700 " + Math.round(10.5 * k) + "px " + bodyFont;
+        var lw = ctx.measureText(label).width + 12 * k, lh = 15 * k, ly = py + r - 6 * k;
+        ctx.fillStyle = "rgba(16,31,22,.72)";
+        roundRect(ctx, px - lw / 2, ly, lw, lh, lh / 2); ctx.fill();
+        ctx.fillStyle = c.ink;
+        ctx.fillText(label, px, ly + lh / 2 + 1);
+      }
+    }
+
+    var ctx = null;
+    return function draw(context, f, stepNum, total){
+      ctx = context;
+      // grass stripes (same 8 horizontal bands as the on-screen pitch)
+      for(var i = 0; i < 8; i++){
+        ctx.fillStyle = i % 2 === 0 ? c.pitchA : c.pitchB;
+        ctx.fillRect(0, Math.floor(i * H / 8), W, Math.ceil(H / 8) + 1);
+      }
+      ctx.drawImage(markingsImg, 0, 0, W, H);
+
+      (f.zones || []).forEach(function(z){
+        var x = (z.x - z.w / 2) / 100 * W, y = (z.y - z.h / 2) / 100 * H, w = z.w / 100 * W, h = z.h / 100 * H;
+        ctx.beginPath();
+        if(z.type === "circle") ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+        else roundRect(ctx, x, y, w, h, 4 * k);
+        ctx.fillStyle = hexToRgba(z.color, 0.28); ctx.fill();
+        ctx.lineWidth = 2 * k; ctx.strokeStyle = z.color; ctx.stroke();
+      });
+
+      (f.drawings || []).forEach(function(d){
+        var pts = d.points || [];
+        if(pts.length < 2) return;
+        var col = c.lines[d.color] || c.lines.accent;
+        var last = pts[pts.length - 1], prev = pts[Math.max(0, pts.length - 4)];
+        var ang = Math.atan2(last.y - prev.y, last.x - prev.x);
+        var bx = last.x - ARROW_SIZE * 0.9 * Math.cos(ang), by = last.y - ARROW_SIZE * 0.9 * Math.sin(ang);
+        ctx.save();
+        ctx.globalAlpha = .92; ctx.strokeStyle = col; ctx.lineWidth = .6 * u;
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.beginPath();
+        pts.slice(0, -1).forEach(function(pt, j){ if(j === 0) ctx.moveTo(pt.x * u, pt.y * u); else ctx.lineTo(pt.x * u, pt.y * u); });
+        ctx.lineTo(bx * u, by * u);
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(last.x * u, last.y * u);
+        ctx.lineTo((last.x - ARROW_SIZE * Math.cos(ang - 0.42)) * u, (last.y - ARROW_SIZE * Math.sin(ang - 0.42)) * u);
+        ctx.lineTo((last.x - ARROW_SIZE * Math.cos(ang + 0.42)) * u, (last.y - ARROW_SIZE * Math.sin(ang + 0.42)) * u);
+        ctx.closePath(); ctx.fill();
+      });
+
+      if(state.showOpponent){
+        state.oppPlayers.forEach(function(p, i){
+          var q = f.o[i] || p;
+          var gk = p.role === "GK";
+          token(q.x, q.y, p.num, p.role, gk ? c.ink : state.tokenColorB, "#eaf3fb", gk ? c.bg : c.accentInk);
+        });
+      }
+      state.players.forEach(function(p, i){
+        var q = f.p[i] || p;
+        var sp = p.squadId ? squadById(p.squadId) : null;
+        var gk = p.role === "GK";
+        token(q.x, q.y, sp ? sp.num : "?", sp ? sp.name : p.role, gk ? c.ink : state.tokenColorA, "#fff4de", gk ? c.bg : c.accentInk);
+      });
+      if(f.ball){
+        var bs = 15 * k;
+        ctx.save();
+        ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 8 * k; ctx.shadowOffsetY = 3 * k;
+        ctx.drawImage(ballImg, f.ball.x / 100 * W - bs / 2, f.ball.y / 100 * H - bs / 2, bs, bs);
+        ctx.restore();
+      }
+
+      // header: team name + step counter
+      ctx.font = "800 " + Math.round(15 * k) + "px " + bodyFont;
+      var head = teamName.toUpperCase() + "   STEP " + stepNum + "/" + total;
+      var hw = ctx.measureText(head).width + 24 * k, hh = 28 * k;
+      ctx.fillStyle = "rgba(16,31,22,.78)";
+      roundRect(ctx, 12 * k, 12 * k, hw, hh, 6 * k); ctx.fill();
+      ctx.fillStyle = c.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(head, 24 * k, 12 * k + hh / 2 + 1);
+
+      // footer: the step note
+      if(f.note){
+        ctx.font = "700 " + Math.round(17 * k) + "px " + bodyFont;
+        var lines = wrapLines(ctx, f.note, W * 0.8);
+        var lh = 24 * k, boxH = lines.length * lh + 16 * k;
+        var boxW = Math.max.apply(null, lines.map(function(l){ return ctx.measureText(l).width; })) + 32 * k;
+        var bx0 = (W - boxW) / 2, by0 = H - boxH - 16 * k;
+        ctx.fillStyle = "rgba(16,31,22,.82)";
+        roundRect(ctx, bx0, by0, boxW, boxH, 8 * k); ctx.fill();
+        ctx.fillStyle = c.ink; ctx.textAlign = "center";
+        lines.forEach(function(l, j){ ctx.fillText(l, W / 2, by0 + 8 * k + lh * j + lh / 2 + 1); });
+      }
+    };
+  }
+
+  function saveVideoBlob(blob, filename){
+    var file = new File([blob], filename, { type: blob.type });
+    if(isMobileDevice() && navigator.canShare && navigator.canShare({ files:[file] })){
+      navigator.share({ files:[file] }).then(function(){ showToast("Video saved"); }).catch(function(err){
+        if(err && err.name === "AbortError") return;
+        downloadBlob(blob, filename); showToast("Video saved");
+      });
+    } else {
+      downloadBlob(blob, filename); showToast("Video saved");
+    }
+  }
+
+  function exportVideo(){
+    if(playing || exporting || state.steps.length < 2) return;
+    var mime = pickVideoMime();
+    if(!mime || !HTMLCanvasElement.prototype.captureStream){
+      showToast("This browser can't record video — try Chrome or Safari");
+      return;
+    }
+    captureStep();
+    var frames = state.steps.map(normalizeFrame);
+    var sp = STEP_SPEEDS[stepEls.speed.value] || STEP_SPEEDS.normal;
+    var total = timelineLength(frames.length, sp) + 800; // linger on the last step
+    var landscape = state.orientation === "landscape";
+    var W = landscape ? 1280 : 720;
+    var H = landscape ? 822 : 1122;
+
+    exporting = true;
+    renderStepsBar();
+    stepEls.exportBtn.textContent = "🎬 Preparing…";
+
+    Promise.all([
+      loadImage(markingsImageSrc(W, H)),
+      loadImage("data:image/svg+xml;charset=utf-8," + encodeURIComponent(ballSvg()))
+    ]).then(function(imgs){
+      var canvas = document.createElement("canvas");
+      canvas.width = W; canvas.height = H;
+      canvas.style.cssText = "position:fixed;left:-99999px;top:0;";
+      document.body.appendChild(canvas);
+      var ctx = canvas.getContext("2d");
+      var draw = makeFrameRenderer(W, H, imgs[0], imgs[1]);
+      draw(ctx, frames[0], 1, frames.length);
+
+      var stream = canvas.captureStream(30);
+      var rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5000000 });
+      var chunks = [];
+      rec.ondataavailable = function(e){ if(e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = function(){
+        canvas.remove();
+        exporting = false;
+        if(pendingRemote){
+          var data = pendingRemote; pendingRemote = null;
+          applyingRemote = true; applySnapshot(data); applyingRemote = false;
+        }
+        renderStepsBar();
+        var type = mime.split(";")[0];
+        var blob = new Blob(chunks, { type: type });
+        if(!blob.size){ showToast("Video recording failed"); return; }
+        var safeName = (els.teamName.value || "board").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+        saveVideoBlob(blob, safeName + "-tactic." + (type === "video/mp4" ? "mp4" : "webm"));
+      };
+      rec.start(200);
+      var t0 = performance.now();
+      (function tick(){
+        var t = performance.now() - t0;
+        var r = frameAtTime(frames, Math.min(t, total), sp);
+        draw(ctx, r.frame, r.step + 1, frames.length);
+        stepEls.exportBtn.textContent = "🎬 Recording " + Math.min(99, Math.floor(t / total * 100)) + "%";
+        if(t >= total){ setTimeout(function(){ rec.stop(); }, 150); return; }
+        requestAnimationFrame(tick);
+      })();
+    }).catch(function(err){
+      console.error("Export video failed:", err);
+      exporting = false;
+      renderStepsBar();
+      showToast("Could not create video");
+    });
+  }
+  stepEls.exportBtn.addEventListener("click", exportVideo);
 
   // ---------- notes / header fields ----------
   els.notes.addEventListener("input", function(){ state.notes = els.notes.value; markDirty(); });
@@ -2227,7 +2901,10 @@
   }
 
   function snapshot(){
+    captureStep();
     return {
+      steps: state.steps,
+      stepIndex: state.stepIndex,
       orientation: state.orientation,
       teamName: els.teamName.value,
       formation: state.formation,
@@ -2248,6 +2925,22 @@
       lineupStarters: state.lineupStarters,
       lineupBench: state.lineupBench
     };
+  }
+
+  // Saved plans hold only the tactics board. The Squad roster and the
+  // Lineup card always stay as they are now, so loading an old plan
+  // can't roll back (and sync over) players added/removed since.
+  var ROSTER_KEYS = ["squad","lineupFormation","lineupStarters","lineupBench"];
+  function planSnapshot(){
+    var snap = snapshot();
+    ROSTER_KEYS.forEach(function(k){ delete snap[k]; });
+    return snap;
+  }
+  function planWithCurrentRoster(plan){
+    var snap = JSON.parse(JSON.stringify(plan));
+    var cur = snapshot();
+    ROSTER_KEYS.forEach(function(k){ snap[k] = cur[k]; });
+    return snap;
   }
 
   function applySnapshot(snap){
@@ -2271,6 +2964,8 @@
     state.lineupFormation = snap.lineupFormation || "442";
     state.lineupStarters = snap.lineupStarters || buildLineupSlots(state.lineupFormation);
     state.lineupBench = snap.lineupBench || [];
+    state.steps = toArr(snap.steps).map(normalizeFrame);
+    state.stepIndex = clamp(snap.stepIndex || 0, 0, Math.max(0, state.steps.length - 1));
 
     document.documentElement.style.setProperty("--token-a", state.tokenColorA);
     document.documentElement.style.setProperty("--token-b", state.tokenColorB);
@@ -2297,6 +2992,7 @@
     renderLineup();
     renderLineupStarterList();
     renderLineupBenchList();
+    renderStepsBar();
   }
 
   function renderSlotList(){
@@ -2320,7 +3016,9 @@
       row.querySelector('[data-act="load"]').addEventListener("click", function(){
         var slots2 = loadSlots();
         if(slots2[name]){
-          applySnapshot(slots2[name]);
+          if(playing) stopPlayback();
+          if(exporting){ showToast("Wait for the video export to finish"); return; }
+          applySnapshot(planWithCurrentRoster(slots2[name]));
           showToast('Loaded plan "' + name + '"');
         }
       });
@@ -2347,7 +3045,7 @@
     var name = (els.slotNameInput.value || "").trim();
     if(!name){ showToast("Please name the plan before saving"); return; }
     var slots = loadSlots();
-    slots[name] = snapshot();
+    slots[name] = planSnapshot();
     saveSlots(slots);
     els.slotNameInput.value = "";
     renderSlotList();
@@ -2371,6 +3069,7 @@
     els.authLoggedOut.style.display = isAdmin ? "none" : "";
     els.authLoggedIn.style.display = isAdmin ? "" : "none";
     els.authPopover.classList.remove("show");
+    renderStepsBar();
     renderStarterList();
     renderBenchList();
     renderSquadList();
@@ -2417,13 +3116,14 @@
     window.fb.watchBoard(function(data){
       if(!data){ boardBootstrapped = true; return; }
       if(boardBootstrapped && localGestureActive) return;
+      if(playing || exporting){ pendingRemote = data; boardBootstrapped = true; return; }
       boardBootstrapped = true;
       applyingRemote = true;
       applySnapshot(data);
       applyingRemote = false;
     });
     setInterval(function(){
-      if(fbDirty && isAdmin && boardBootstrapped){
+      if(fbDirty && isAdmin && boardBootstrapped && !playing){
         fbDirty = false;
         window.fb.pushBoard(snapshot());
       }
@@ -2443,6 +3143,7 @@
   renderBenchList();
   renderDrawings();
   renderSlotList();
+  renderStepsBar();
 
 })();
 </script>
