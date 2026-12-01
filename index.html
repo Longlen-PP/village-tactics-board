@@ -84,8 +84,7 @@
   }
   .team-name-row{display:flex; align-items:center; gap:10px;}
   .team-logo{
-    width:40px; height:40px; border-radius:50%; background:#fff;
-    object-fit:contain; padding:3px; flex:none;
+    width:56px; height:56px; object-fit:contain; flex:none;
   }
   .team-name{
     font-family:var(--font-display);
@@ -219,7 +218,7 @@
     background:var(--bg-raised);
     border-bottom:3px solid var(--accent);
   }
-  .lineup-logo{width:60px; height:60px; border-radius:50%; background:#fff; object-fit:contain; padding:4px; flex:none;}
+  .lineup-logo{width:84px; height:84px; object-fit:contain; flex:none;}
   .lineup-eyebrow{font-size:.78rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-dim);}
   .lineup-heading{font-family:var(--font-display); font-weight:900; font-size:1.7rem; line-height:1.05; text-transform:uppercase; color:var(--accent);}
   .lineup-body{display:flex; gap:16px; padding:20px;}
@@ -2138,7 +2137,11 @@
       // The logo <img> is the one element html2canvas has been failing to
       // rasterize (broken/placeholder image sources trip it up) — skip it
       // entirely rather than let one bad image sink the whole capture.
-      ignoreElements: function(el){ return el === els.lineupLogo; }
+      // Only skip it when it didn't load (or is the inline SVG fallback).
+      ignoreElements: function(el){
+        if(el !== els.lineupLogo) return false;
+        return !el.complete || !el.naturalWidth || /^data:/.test(el.currentSrc || el.src);
+      }
     }).then(function(canvas){
       var safeName = (els.teamName.value || "lineup").replace(/[^a-z0-9]+/gi,"-").toLowerCase();
       saveCanvasAsImage(canvas, safeName + "-lineup.png", "Lineup image saved");
