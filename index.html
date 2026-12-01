@@ -521,6 +521,17 @@
 
   .drawings-svg.mode-draw{ cursor:crosshair; }
   .drawings-svg.mode-text{ pointer-events:auto; cursor:text; }
+  .drawings-svg .hit{ fill:none; stroke:transparent; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round; pointer-events:stroke; cursor:pointer; }
+  .drawings-svg.mode-draw .hit, .drawings-svg.mode-text .hit,
+  .pitch-wrap.view-only .drawings-svg .hit, .pitch-wrap.playing .drawings-svg .hit{ pointer-events:none; }
+  .drawings-svg .line-glow{ fill:none; stroke:rgba(255,255,255,.55); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  .line-remove{
+    position:absolute; z-index:7; transform:translate(-50%,-50%); margin:-16px 0 0 16px;
+    width:22px; height:22px; border-radius:50%;
+    background:var(--danger); color:#fff; border:2px solid var(--bg-panel);
+    display:flex; align-items:center; justify-content:center;
+    font-size:.74rem; font-weight:800; line-height:1; cursor:pointer;
+  }
 
   .labels-layer{ position:absolute; inset:0; z-index:3; pointer-events:none; }
   .labels-layer .pitch-label{ pointer-events:auto; }
@@ -1454,6 +1465,7 @@
     drawings:[],
     labels:[],
     selectedLabelId:null,
+    selectedDrawingId:null,
     mode:"move",
     drawType:"run",
     drawColor:"#e2a63b",
@@ -2002,6 +2014,7 @@
     renderZones();
   });
   els.pitchWrap.addEventListener("pointerdown", function(e){
+    if(!e.target.closest(".hit") && !e.target.closest(".line-remove")) clearLineSelection();
     if(!e.target.closest(".zone") && state.selectedZoneId !== null){
       state.selectedZoneId = null;
       renderZones();
@@ -2262,6 +2275,7 @@
     if(!window.html2canvas){ showToast("Image tool still loading, try again in a moment"); return; }
     var hadSelection = state.selectedZoneId;
     if(hadSelection){ state.selectedZoneId = null; renderZones(); }
+    clearLineSelection();
     html2canvas(els.pitchWrap, { backgroundColor:"#2f6b3c", scale:2, onclone:flattenPitchStripes }).then(function(canvas){
       if(hadSelection){ state.selectedZoneId = hadSelection; renderZones(); }
       var safeName = (els.teamName.value || "board").replace(/[^a-z0-9]+/gi,"-").toLowerCase();
@@ -2512,6 +2526,7 @@
     els.drawSvg.classList.toggle("mode-text", m === "text" || m === "mark");
     if(off && state.selectedZoneId !== null){ state.selectedZoneId = null; renderZones(); }
     if(off && state.selectedLabelId !== null){ state.selectedLabelId = null; renderLabels(); }
+    if(off) clearLineSelection();
   }
   function setTool(t){
     if(t === "run" || t === "pass" || t === "dribble" || t === "pen"){ state.drawType = t; setMode("draw"); }
@@ -2537,6 +2552,8 @@
     if(z){ z.color = hex; renderZones(); }
     var l = state.selectedLabelId && state.labels.find(function(x){ return x.id === state.selectedLabelId; });
     if(l){ l.color = hex; renderLabels(); }
+    var dr = state.selectedDrawingId && state.drawings.find(function(x){ return x.id === state.selectedDrawingId; });
+    if(dr){ dr.color = hex; renderDrawings(); }
     els.colorDot.style.background = hex;
     if(close){
       renderColorPop();
@@ -2623,13 +2640,36 @@
     };
   }
 
+  var lineRemoveEl = null;
   function renderDrawings(){
     markDirty();
     els.drawGroup.innerHTML = "";
+    if(lineRemoveEl){ lineRemoveEl.remove(); lineRemoveEl = null; }
+    var dims = pitchDims(state.orientation);
     state.drawings.forEach(function(d){
       var g = strokeGeometry(d);
       if(!g) return;
+      if(!d.id) d.id = uid();
       var col = lineColor(d.color);
+      var ptsAttr = g.line.map(function(pt){ return pt.x + "," + pt.y; }).join(" ");
+      var selected = state.selectedDrawingId === d.id && !playing;
+      if(selected){
+        var glow = document.createElementNS("http://www.w3.org/2000/svg","polyline");
+        glow.setAttribute("points", ptsAttr);
+        glow.setAttribute("class","line-glow");
+        els.drawGroup.appendChild(glow);
+        // × button at the line's end (where the arrowhead is)
+        var end = g.head ? g.head[0] : g.line[g.line.length-1];
+        lineRemoveEl = document.createElement("div");
+        lineRemoveEl.className = "line-remove no-print";
+        lineRemoveEl.textContent = "×";
+        lineRemoveEl.title = "Delete line";
+        lineRemoveEl.style.left = (end.x / dims.w * 100) + "%";
+        lineRemoveEl.style.top = (end.y / dims.h * 100) + "%";
+        lineRemoveEl.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+        lineRemoveEl.addEventListener("click", function(e){ e.stopPropagation(); removeDrawing(d.id); });
+        els.pitchWrap.appendChild(lineRemoveEl);
+      }
       var poly = document.createElementNS("http://www.w3.org/2000/svg","polyline");
       poly.setAttribute("points", g.line.map(function(pt){ return pt.x + "," + pt.y; }).join(" "));
       poly.setAttribute("class","stroke");
@@ -2646,7 +2686,41 @@
       head.setAttribute("fill", col);
       els.drawGroup.appendChild(head);
     });
+    // Wide invisible strokes on top so a line is easy to tap in Move mode.
+    state.drawings.forEach(function(d){
+      var g = strokeGeometry(d);
+      if(!g) return;
+      var hit = document.createElementNS("http://www.w3.org/2000/svg","polyline");
+      var pts = g.head ? g.line.concat([g.head[0]]) : g.line;
+      hit.setAttribute("points", pts.map(function(pt){ return pt.x + "," + pt.y; }).join(" "));
+      hit.setAttribute("class","hit");
+      hit.dataset.id = d.id;
+      els.drawGroup.appendChild(hit);
+    });
   }
+  function removeDrawing(id){
+    state.drawings = state.drawings.filter(function(d){ return d.id !== id; });
+    if(state.selectedDrawingId === id) state.selectedDrawingId = null;
+    renderDrawings();
+    scheduleHistCommit();
+  }
+  function selectDrawing(id){
+    state.selectedDrawingId = id;
+    if(state.selectedZoneId !== null){ state.selectedZoneId = null; renderZones(); }
+    if(state.selectedLabelId !== null){ state.selectedLabelId = null; renderLabels(); }
+    renderDrawings();
+  }
+  function clearLineSelection(){
+    if(state.selectedDrawingId === null) return;
+    state.selectedDrawingId = null;
+    renderDrawings();
+  }
+  els.drawGroup.addEventListener("pointerdown", function(e){
+    var hit = e.target.closest && e.target.closest(".hit");
+    if(!hit || !isAdmin || playing || state.mode !== "move") return;
+    e.preventDefault(); e.stopPropagation();
+    selectDrawing(hit.dataset.id);
+  });
 
   els.drawSvg.addEventListener("pointerdown", function(e){
     if(!isAdmin || playing) return;
@@ -2657,7 +2731,7 @@
     els.drawSvg.setPointerCapture(e.pointerId);
     localGestureActive = true;
     var p0 = pointToPitchUnits(e, els.pitchWrap);
-    var current = { color: state.drawColor, type: state.drawType, points:[p0] };
+    var current = { id: uid(), color: state.drawColor, type: state.drawType, points:[p0] };
     state.drawings.push(current);
     var last = p0;
     function onMove(ev){
@@ -2938,6 +3012,7 @@
   els.redoBtn.addEventListener("click", redo);
 
   function deleteSelection(){
+    if(state.selectedDrawingId !== null){ removeDrawing(state.selectedDrawingId); return true; }
     if(state.selectedLabelId !== null){ removeLabel(state.selectedLabelId); scheduleHistCommit(); return true; }
     if(state.selectedZoneId !== null){
       var id = state.selectedZoneId;
